@@ -267,8 +267,9 @@ Item {
                         id: drag
                         target: null
 
-                        // Work around https://bugreports.qt.io/browse/QTBUG-87815
-                        enabled: !waypointDescription.visible && !((Global.dialogLoader.item) && (Global.dialogLoader.item as T.Popup).opened)
+                        // Work around https://bugreports.qt.io/browse/QTBUG-87815. Off during the
+                        // one-finger zoom (oneFingerZoom), which uses the same finger.
+                        enabled: !oneFingerZoom.armed && !waypointDescription.visible && !((Global.dialogLoader.item) && (Global.dialogLoader.item as T.Popup).opened)
 
                         // When one finger of a pinch is lifted, the drag takes over the remaining
                         // finger. Qt measures its translation from where that finger first touched
@@ -504,10 +505,81 @@ Item {
 
                     // Touching the map stops a running fling at once, even before the touch
                     // becomes a drag, a pinch or a tap.
+                    //
+                    // It also handles zooming with one finger, as in other map apps: tap, then
+                    // touch again at once and move the finger down to zoom in, up to zoom out.
+                    // While that gesture is armed, the DragHandler is off, so the map does not
+                    // pan. Tapping twice without moving still opens the waypoint description.
                     PointHandler {
+                        id: oneFingerZoom
+
+                        // Time (ms) and position of the end of the last short tap
+                        property real lastTapTime: 0
+                        property point lastTapPos
+                        // Time and position of the current press
+                        property real pressTime: 0
+                        property point pressPos
+                        // The second touch of a double tap is down: moving it zooms
+                        property bool armed: false
+                        // The finger has moved far enough to zoom: no double tap any more
+                        property bool zooming: false
+                        property real startZoomLevel: 0
+                        property geoCoordinate anchor
+
+                        // A second touch within this time (ms) and distance (px) of a tap arms
+                        readonly property int doubleTapTime: 300
+                        readonly property real doubleTapDistance: 60
+                        // Movement (px) before zooming starts, and per zoom level
+                        readonly property real zoomThreshold: 12
+                        readonly property real pixelsPerZoomLevel: 160
+
                         onActiveChanged: {
-                            if (active)
+                            const now = Date.now()
+                            if (active) {
                                 fling.stop()
+                                const pos = oneFingerZoom.point.position
+                                oneFingerZoom.pressTime = now
+                                oneFingerZoom.pressPos = pos
+                                oneFingerZoom.zooming = false
+                                oneFingerZoom.armed = (now - oneFingerZoom.lastTapTime < oneFingerZoom.doubleTapTime)
+                                        && (Math.hypot(pos.x - oneFingerZoom.lastTapPos.x, pos.y - oneFingerZoom.lastTapPos.y) < oneFingerZoom.doubleTapDistance)
+                                if (oneFingerZoom.armed) {
+                                    oneFingerZoom.startZoomLevel = flightMap.zoomLevel
+                                    oneFingerZoom.anchor = flightMap.toCoordinate(pos, false)
+                                }
+                                return
+                            }
+
+                            // A short touch that hardly moved is a tap, possibly the first of a
+                            // double tap. The second touch of a double tap does not count.
+                            const pos = oneFingerZoom.point.position
+                            const isTap = !oneFingerZoom.armed && (now - oneFingerZoom.pressTime < 250)
+                                    && (Math.hypot(pos.x - oneFingerZoom.pressPos.x, pos.y - oneFingerZoom.pressPos.y) < 20)
+                            oneFingerZoom.lastTapTime = isTap ? now : 0
+                            oneFingerZoom.lastTapPos = pos
+                            oneFingerZoom.armed = false
+                        }
+
+                        onPointChanged: {
+                            if (!oneFingerZoom.armed || !oneFingerZoom.active || pinch.active)
+                                return
+                            const dy = oneFingerZoom.point.position.y - oneFingerZoom.pressPos.y
+                            if (!oneFingerZoom.zooming && (Math.abs(dy) < oneFingerZoom.zoomThreshold))
+                                return
+                            oneFingerZoom.zooming = true
+
+                            let newZoom = oneFingerZoom.startZoomLevel + dy/oneFingerZoom.pixelsPerZoomLevel
+                            newZoom = Math.max(flightMap.minimumZoomLevel, Math.min(newZoom, flightMap.maximumZoomLevel))
+                            zoomLevelBehavior.enabled = false
+                            try {
+                                flightMap.zoomLevel = newZoom
+                                // Zoom around the place tapped; while following the aircraft,
+                                // around the aircraft, like a pinch
+                                if (!Global.followGPS)
+                                    flightMap.alignCoordinateToPoint(oneFingerZoom.anchor, oneFingerZoom.pressPos)
+                            } finally {
+                                zoomLevelBehavior.enabled = true
+                            }
                         }
                     }
 
@@ -546,7 +618,8 @@ Item {
                         // We used to use a MouseArea instead of a tap handler, but that
                         // triggered a host of bugs in Qt 6.4.2…
                         onDoubleTapped: {
-                            if (!gridView.contains(point.position))
+                            // The second touch was moved to zoom (oneFingerZoom)
+                            if (oneFingerZoom.zooming || !gridView.contains(point.position))
                                 return
 
                             PlatformAdaptor.vibrateBrief()
