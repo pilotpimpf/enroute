@@ -41,6 +41,10 @@ Rectangle {
         enabled: flightVector.animate && flightVector.visible
     }
 
+    // The vector rotates with the track: without antialiasing its edges
+    // would be jagged
+    antialiasing: true
+
     x: -width/2.0
     y: -height
     width: 5
@@ -48,27 +52,31 @@ Rectangle {
 
     // Like the five-minute bar in the side view, the black bar and its white
     // stripes flip at night so the vector does not glare over the dark map.
-    color: GlobalSettings.nightMode ? "#e0e0e0" : "black"
+    color: GlobalSettings.darkMap ? "#e0e0e0" : "black"
 
     Rectangle {
         id: whiteStripe3to4min
+
+        antialiasing: true
 
         x: parent.width > 2 ? 1 : 0
         y: parent.height/5
 
         width: parent.width > 2 ? parent.width-2 : parent.width
         height: parent.height/5
-        color: GlobalSettings.nightMode ? "black" : "white"
+        color: GlobalSettings.darkMap ? "black" : "white"
     }
 
     Rectangle {
         id: whiteStripe1to2min
+
+        antialiasing: true
 
         x: parent.width > 2 ? 1 : 0
         y: 3*parent.height/5
 
         width: parent.width > 2 ? parent.width-2 : parent.width
         height: parent.height/5
-        color: GlobalSettings.nightMode ? "black" : "white"
+        color: GlobalSettings.darkMap ? "black" : "white"
     }
 }

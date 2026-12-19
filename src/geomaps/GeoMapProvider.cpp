@@ -107,7 +107,7 @@ void GeoMaps::GeoMapProvider::deferredInitialization()
     connect(GlobalObject::dataManager()->terrainMaps(), &DataManagement::Downloadable_Abstract::aboutToChangeFile, this, &GeoMaps::GeoMapProvider::onMBTILESAboutToChange);
     connect(GlobalObject::globalSettings(), &GlobalSettings::hideGlidingSectorsChanged, this, &GeoMaps::GeoMapProvider::onAviationMapsChanged);
 
-    connect(GlobalObject::globalSettings(), &GlobalSettings::nightModeChanged, this, [this]() {delete m_styleFile; emit styleFileURLChanged();});
+    connect(GlobalObject::globalSettings(), &GlobalSettings::mapStyleChanged, this, [this]() {delete m_styleFile; emit styleFileURLChanged();});
 
     connect(&m_tileServer, &GeoMaps::TileServer::serverUrlChanged, this, &GeoMaps::GeoMapProvider::serverUrlChanged);
 
@@ -223,7 +223,7 @@ QString GeoMaps::GeoMapProvider::styleFileURL()
         QFile file;
         if (GlobalObject::dataManager()->baseMaps()->hasFile())
         {
-            if (GlobalObject::globalSettings()->nightMode())
+            if (GlobalObject::globalSettings()->darkMap())
             {
                 file.setFileName(QStringLiteral(":/flightMap/osm-liberty-dark.json"));
             }
@@ -245,6 +245,20 @@ QString GeoMaps::GeoMapProvider::styleFileURL()
             data.replace("%URLT%", (m_tileServer.serverUrl() + u"/"_s + _currentTerrainMapPath).toLatin1());
             data.replace("%URL2%", m_tileServer.serverUrl().toLatin1());
             file.close();
+
+            // The medium style is the light style with darker areas: ground,
+            // water, settlements and forest, and softer highlights on the relief.
+            // Roads and labels stay as they are.
+            if (GlobalObject::globalSettings()->mapStyle() == 1)
+            {
+                data.replace(R"x("background-color": "rgb(228,233,215)")x", R"x("background-color": "rgb(198,206,186)")x");
+                data.replace(R"x("fill-color": "rgb(158,189,255)")x", R"x("fill-color": "rgb(126,158,214)")x");
+                data.replace(R"x("fill-color": "hsl(0, 3%, 85%)")x", R"x("fill-color": "hsl(0, 3%, 72%)")x");
+                data.replace(R"x("fill-color": "hsl(100, 38%, 58%)")x", R"x("fill-color": "hsl(100, 30%, 45%)")x");
+                data.replace(R"x("fill-color": "rgb(176, 213, 154)")x", R"x("fill-color": "rgb(148, 184, 126)")x");
+                data.replace(R"x("hillshade-exaggeration": 0.9)x", R"x("hillshade-exaggeration": 1.0)x");
+                data.replace(R"x("hillshade-highlight-color": "rgba(255, 255, 240, 0.6)")x", R"x("hillshade-highlight-color": "rgba(255, 255, 240, 0.35)")x");
+            }
         }
 
         m_styleFile = new QTemporaryFile(m_styleDirectory + u"/style.XXXXXX.json"_s, this);

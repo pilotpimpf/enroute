@@ -177,6 +177,15 @@ Item {
     readonly property string airspaceYellow:  GlobalSettings.nightMode ? "#b8a63c" : "yellow"
     readonly property string airspaceNeutral: GlobalSettings.nightMode ? "#e0e0e0" : "black"
 
+    // The same hues for the moving map. They follow the map style
+    // (GlobalSettings.darkMap) rather than the theme of the user interface, as
+    // a dark interface can show a light map.
+    readonly property string mapAirspaceBlue:    GlobalSettings.darkMap ? "#4f7bad" : "blue"
+    readonly property string mapAirspaceRed:     GlobalSettings.darkMap ? "#c05a52" : "red"
+    readonly property string mapAirspaceGreen:   GlobalSettings.darkMap ? "#579f66" : "green"
+    readonly property string mapAirspaceYellow:  GlobalSettings.darkMap ? "#b8a63c" : "yellow"
+    readonly property string mapAirspaceNeutral: GlobalSettings.darkMap ? "#e0e0e0" : "black"
+
 
     //
     // Traffic label colors
@@ -188,10 +197,10 @@ Item {
     // are set explicitly because the Material theme text color (white in
     // night mode) is unreadable on the tinted backgrounds.
     //
-    readonly property color trafficLabelTextColor:  GlobalSettings.nightMode ? "#e0e0e0" : "black"
-    readonly property color trafficLabelFrameColor: GlobalSettings.nightMode ? "#e0e0e0" : "black"
+    readonly property color trafficLabelTextColor:  GlobalSettings.darkMap ? "#e0e0e0" : "black"
+    readonly property color trafficLabelFrameColor: GlobalSettings.darkMap ? "#e0e0e0" : "black"
     function trafficLabelBackgroundColor(alarmColor) {
-        return GlobalSettings.nightMode ? Qt.darker(alarmColor, 2.5) : Qt.lighter(alarmColor, 1.9)
+        return GlobalSettings.darkMap ? Qt.darker(alarmColor, 2.5) : Qt.lighter(alarmColor, 1.9)
     }
 
 

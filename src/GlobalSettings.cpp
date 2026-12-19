@@ -242,6 +242,20 @@ void GlobalSettings::setNightMode(bool newNightMode)
 }
 
 
+void GlobalSettings::setMapStyle(int newMapStyle)
+{
+    newMapStyle = qBound(0, newMapStyle, 2);
+    if (newMapStyle == m_mapStyle)
+    {
+        return;
+    }
+
+    m_settings.setValue(QStringLiteral("Map/style"), newMapStyle);
+    m_mapStyle = newMapStyle;
+    emit mapStyleChanged();
+}
+
+
 void GlobalSettings::setAutoFlightDetection(bool newAutoFlightDetection)
 {
     // Without the flight log, the setting is read-only false. The stored value

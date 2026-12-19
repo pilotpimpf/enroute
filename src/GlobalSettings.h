@@ -158,6 +158,15 @@ public:
     /*! \brief Night mode */
     Q_PROPERTY(bool nightMode READ nightMode WRITE setNightMode BINDABLE bindableNightMode NOTIFY nightModeChanged)
 
+    /*! \brief Style of the moving map: 0 light, 1 medium, 2 dark
+     *
+     *  Independent of nightMode, which sets the theme of the user interface.
+     */
+    Q_PROPERTY(int mapStyle READ mapStyle WRITE setMapStyle NOTIFY mapStyleChanged)
+
+    /*! \brief Whether the moving map uses its dark style (mapStyle 2) */
+    Q_PROPERTY(bool darkMap READ darkMap NOTIFY mapStyleChanged)
+
     /*! \brief Use traffic data receiver for positioning */
     Q_PROPERTY(bool positioningByTrafficDataReceiver READ positioningByTrafficDataReceiver WRITE setPositioningByTrafficDataReceiver BINDABLE bindablePositioningByTrafficDataReceiver)
 
@@ -287,6 +296,18 @@ public:
      * @returns Property night mode
      */
     [[nodiscard]] QBindable<bool> bindableNightMode() { return &m_nightMode; }
+
+    /*! \brief Getter function for property of the same name
+     *
+     * @returns Property darkMap
+     */
+    [[nodiscard]] auto darkMap() const -> bool { return m_mapStyle == 2; }
+
+    /*! \brief Getter function for property of the same name
+     *
+     * @returns Property mapStyle
+     */
+    [[nodiscard]] auto mapStyle() const -> int { return m_mapStyle; }
 
     /*! \brief Getter function for property of the same name
      *
@@ -420,6 +441,12 @@ public:
 
     /*! \brief Setter function for property of the same name
      *
+     * @param newMapStyle Property mapStyle
+     */
+    void setMapStyle(int newMapStyle);
+
+    /*! \brief Setter function for property of the same name
+     *
      * @param newPositioningByTrafficDataReceiver Property positioningByTrafficDataReceiver
      */
     void setPositioningByTrafficDataReceiver(bool newPositioningByTrafficDataReceiver);
@@ -500,6 +527,9 @@ signals:
     void nightModeChanged();
 
     /*! \brief Notifier signal */
+    void mapStyleChanged();
+
+    /*! \brief Notifier signal */
     void privacyHashChanged();
 
     /*! \brief Notifier signal */
@@ -522,6 +552,11 @@ private:
     // Property-backed night mode setting, so that C++ bindings can depend on
     // it. Initialized from m_settings, which is declared above on purpose.
     QProperty<bool> m_nightMode {m_settings.value(QStringLiteral("Map/nightMode"), true).toBool()};
+
+    // Before mapStyle existed, nightMode also set the map style. Users who chose
+    // night mode then keep their dark map; everyone else starts with medium.
+    int m_mapStyle {m_settings.value(QStringLiteral("Map/style"),
+                                     m_settings.value(QStringLiteral("Map/nightMode"), false).toBool() ? 2 : 1).toInt()};
 
     QProperty<bool> m_positioningByTrafficDataReceiver;
 };

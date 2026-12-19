@@ -1025,7 +1025,31 @@ Item {
                                 cascade: true
 
                                 // Number of items above the raster maps
-                                readonly property int fixedItems: 2
+                                // (three map styles, separator, side view, separator)
+                                readonly property int fixedItems: 6
+
+                                // Brightness of the base map
+                                Instantiator {
+                                    model: [qsTr("Light Map"), qsTr("Medium Map"), qsTr("Dark Map")]
+                                    delegate: RadioDelegate {
+                                        required property string modelData
+                                        required property int index
+
+                                        text: modelData
+                                        checked: GlobalSettings.mapStyle === index
+
+                                        onClicked: {
+                                            PlatformAdaptor.vibrateBrief()
+                                            layersMenu.close()
+                                            GlobalSettings.mapStyle = index
+                                        }
+                                    }
+
+                                    onObjectAdded: (index, object) => layersMenu.insertItem(index, object)
+                                    onObjectRemoved: (index, object) => layersMenu.removeItem(object)
+                                }
+
+                                MenuSeparator { }
 
                                 CheckDelegate {
                                     text: qsTr("Side View")

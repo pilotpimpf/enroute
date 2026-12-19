@@ -22,7 +22,7 @@
         "id": "background",
         "type": "background",
         "paint": {
-          "background-color": "rgb(239,239,239)"
+          "background-color": "rgb(228,233,215)"
         }
       },
       {
@@ -61,8 +61,8 @@
         ],
         "paint": {
           "fill-antialias": false,
-          "fill-color": "hsl(98, 61%, 72%)",
-          "fill-opacity": 0.28
+          "fill-color": "hsl(100, 38%, 58%)",
+          "fill-opacity": 0.4
         }
       },
       {
@@ -131,7 +131,8 @@
         "type": "hillshade",
         "paint": {
           "hillshade-shadow-color": "hsl(39, 21%, 33%)",
-          "hillshade-exaggeration": 0.8
+          "hillshade-exaggeration": 0.9,
+          "hillshade-highlight-color": "rgba(255, 255, 240, 0.6)"
         }
       },
       {

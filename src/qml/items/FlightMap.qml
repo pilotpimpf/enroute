@@ -71,17 +71,31 @@ Map {
     // colors (red/blue/green/yellow) are legible on both the light and the dark
     // base map and are left unchanged; only near-black text/lines and near-white
     // halos need to flip so labels stay readable and halos do not glare at night.
-    readonly property string overlayLabelColor: GlobalSettings.nightMode ? "#e0e0e0" : "black"
-    readonly property string overlayHaloColor: GlobalSettings.nightMode ? "black" : "white"
+    readonly property string overlayLabelColor: GlobalSettings.darkMap ? "#e0e0e0" : "black"
+    readonly property string overlayHaloColor: GlobalSettings.darkMap ? "black" : "white"
 
-    // The airspace hues themselves live in the Global singleton (Global.airspaceBlue
-    // etc.) so that dialogs showing airspace color legends stay in sync. The
+    // The airspace hues themselves live in the Global singleton (Global.mapAirspaceBlue
+    // etc.), next to the variants for dialogs. They follow GlobalSettings.darkMap. The
     // opacities below are map-only: the semi-transparent "bands" and fills wash out
     // to near-invisible over the dark base (a 20% color over black contributes
     // almost no luminance), so their opacity is raised at night.
-    readonly property real   airspaceBandOpacity: GlobalSettings.nightMode ? 0.35 : 0.2
-    readonly property real   airspaceFillOpacity: GlobalSettings.nightMode ? 0.30 : 0.2
-    readonly property real   glidingFillOpacity:  GlobalSettings.nightMode ? 0.18 : 0.1
+    readonly property real   airspaceBandOpacity: GlobalSettings.darkMap ? 0.35 : 0.2
+
+    // The bands along the borders of airspaces A-D, NRA and danger zones,
+    // centered on the border line. An offset to the inside made the band stick
+    // out beyond the corner where a border turns sharply. On the
+    // base map, they are opaque, in the color that the semi-transparent band
+    // would have over the map background (index: GlobalSettings.mapStyle).
+    // Semi-transparent bands add up where they overlap, at the corners of an
+    // airspace and where airspaces meet, which shows as darker blotches. Over a
+    // raster chart, whose colors are unknown, they stay semi-transparent.
+    readonly property bool   bandsOpaque: !flightMap.rasterActive
+    readonly property real   bandOpacity: flightMap.bandsOpaque ? 1.0 : flightMap.airspaceBandOpacity
+    readonly property string bandBlue:  flightMap.bandsOpaque ? ["#abafe1", "#959bcb", "#27374a"][GlobalSettings.mapStyle] : Global.mapAirspaceBlue
+    readonly property string bandGreen: flightMap.bandsOpaque ? ["#abcfa1", "#95bb8c", "#2a4331"][GlobalSettings.mapStyle] : Global.mapAirspaceGreen
+    readonly property string bandRed:   flightMap.bandsOpaque ? ["#ebafa1", "#d49b8c", "#4f2b2a"][GlobalSettings.mapStyle] : Global.mapAirspaceRed
+    readonly property real   airspaceFillOpacity: GlobalSettings.darkMap ? 0.30 : 0.2
+    readonly property real   glidingFillOpacity:  GlobalSettings.darkMap ? 0.18 : 0.1
 
     // The waypoint library layer exists twice in the style, with identical
     // content: once below the airfield layers, so that airfields win the
@@ -189,6 +203,28 @@ Map {
         }
 
         SourceParameter {
+            id: toNextWPSource
+
+            styleId: "toNextWP"
+            type: "geojson"
+            property string data: {
+                const from = PositionProvider.lastValidCoordinate
+                const to = Navigator.remainingRouteInfo.nextWP.coordinate
+                if (!from.isValid || !to.isValid
+                        || (Navigator.remainingRouteInfo.status !== RemainingRouteInfo.OnRoute))
+                    return '{"type": "FeatureCollection", "features": []}'
+                return JSON.stringify({
+                    type: "Feature",
+                    properties: {},
+                    geometry: {
+                        type: "LineString",
+                        coordinates: [[from.longitude, from.latitude], [to.longitude, to.latitude]]
+                    }
+                })
+            }
+        }
+
+        SourceParameter {
             id: rasterTiles
 
             styleId: "rasterTiles"
@@ -201,6 +237,63 @@ Map {
         // Map layers, sorted according to importance, from low to high
 
         LayerParameter {
+            id: abcds
+            styleId: "ABCDs"
+            type: "line"
+            property string source: "aviation-data"
+            property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["any", ["==", ["get", "CAT"], "A"], ["==", ["get", "CAT"], "B"], ["==", ["get", "CAT"], "C"], ["==", ["get", "CAT"], "D"]]]
+
+            // Round joins, so that corners are clean
+            layout: {
+                "line-join": "round"
+            }
+
+            paint: {
+                "line-color": flightMap.bandBlue,
+                "line-opacity": flightMap.bandOpacity,
+                "line-width": 10
+            }
+        }
+
+        LayerParameter {
+            id: nra
+            styleId: "NRA"
+            type: "line"
+            property string source: "aviation-data"
+            property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["==", ["get", "CAT"], "NRA"]]
+
+            // Round joins, so that corners are clean
+            layout: {
+                "line-join": "round"
+            }
+
+            paint: {
+                "line-color": flightMap.bandGreen,
+                "line-opacity": flightMap.bandOpacity,
+                "line-width": 10
+            }
+        }
+
+        LayerParameter {
+            id: dangerZones
+            styleId: "dangerZones"
+            type: "line"
+            property string source: "aviation-data"
+            property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["any", ["==", ["get", "CAT"], "DNG"], ["==", ["get", "CAT"], "R"], ["==", ["get", "CAT"], "P"]]]
+
+            // Round joins, so that corners are clean
+            layout: {
+                "line-join": "round"
+            }
+
+            paint: {
+                "line-color": flightMap.bandRed,
+                "line-opacity": flightMap.bandOpacity,
+                "line-width": 10
+            }
+        }
+
+        LayerParameter {
             id: fis
             styleId: "FIS"
             type: "line"
@@ -208,7 +301,7 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["any", ["==", ["get", "CAT"], "FIR"], ["==", ["get", "CAT"], "FIS"]]]
 
             paint: {
-                "line-color": Global.airspaceGreen,
+                "line-color": Global.mapAirspaceGreen,
                 "line-width": 1.5
             }
         }
@@ -221,7 +314,7 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["==", ["get", "CAT"], "SUA"]]
 
             paint: {
-                "line-color": Global.airspaceRed,
+                "line-color": Global.mapAirspaceRed,
                 "line-width": 2,
                 "line-dasharray": [4.0, 3.0]
             }
@@ -235,7 +328,7 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["==", ["get", "CAT"], "GLD"]]
 
             paint: {
-                "fill-color": Global.airspaceYellow,
+                "fill-color": Global.mapAirspaceYellow,
                 "fill-opacity": flightMap.glidingFillOpacity
             }
         }
@@ -248,7 +341,7 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["==", ["get", "CAT"], "GLD"]]
 
             paint: {
-                "line-color": Global.airspaceYellow,
+                "line-color": Global.mapAirspaceYellow,
                 "line-width": 2,
                 "line-opacity": 0.8
             }
@@ -262,7 +355,7 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["any", ["==", ["get", "CAT"], "ATZ"], ["==", ["get", "CAT"], "RMZ"], ["==", ["get", "CAT"], "TIZ"], ["==", ["get", "CAT"], "TIA"]]]
 
             paint: {
-                "fill-color": Global.airspaceBlue,
+                "fill-color": Global.mapAirspaceBlue,
                 "fill-opacity": flightMap.airspaceFillOpacity
             }
         }
@@ -275,7 +368,7 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["any", ["==", ["get", "CAT"], "ATZ"], ["==", ["get", "CAT"], "RMZ"], ["==", ["get", "CAT"], "TIZ"], ["==", ["get", "CAT"], "TIA"]]]
 
             paint: {
-                "line-color": Global.airspaceBlue,
+                "line-color": Global.mapAirspaceBlue,
                 "line-width": 2,
                 "line-dasharray": [3.0, 3.0]
             }
@@ -289,7 +382,7 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["==", ["get", "CAT"], "TMZ"]]
 
             paint: {
-                "line-color": Global.airspaceNeutral,
+                "line-color": Global.mapAirspaceNeutral,
                 "line-width": 2,
                 "line-dasharray": [4.0, 3.0, 0.5, 3.0]
             }
@@ -303,7 +396,7 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["==", ["get", "CAT"], "PJE"]]
 
             paint: {
-                "line-color": Global.airspaceRed,
+                "line-color": Global.mapAirspaceRed,
                 "line-width": 2,
                 "line-dasharray": [4.0, 3.0]
             }
@@ -317,23 +410,8 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["any", ["==", ["get", "CAT"], "A"], ["==", ["get", "CAT"], "B"], ["==", ["get", "CAT"], "C"], ["==", ["get", "CAT"], "D"]]]
 
             paint: {
-                "line-color": Global.airspaceBlue,
+                "line-color": Global.mapAirspaceBlue,
                 "line-width": 2
-            }
-        }
-
-        LayerParameter {
-            id: abcds
-            styleId: "ABCDs"
-            type: "line"
-            property string source: "aviation-data"
-            property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["any", ["==", ["get", "CAT"], "A"], ["==", ["get", "CAT"], "B"], ["==", ["get", "CAT"], "C"], ["==", ["get", "CAT"], "D"]]]
-
-            paint: {
-                "line-color": Global.airspaceBlue,
-                "line-opacity": flightMap.airspaceBandOpacity,
-                "line-width": 7,
-                "line-offset": 3.5
             }
         }
 
@@ -345,7 +423,7 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["any", ["==", ["get", "CAT"], "E"], ["==", ["get", "CAT"], "F"], ["==", ["get", "CAT"], "G"]]]
 
             paint: {
-                "line-color": Global.airspaceBlue,
+                "line-color": Global.mapAirspaceBlue,
                 "line-width": 2
             }
         }
@@ -358,7 +436,7 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["==", ["get", "CAT"], "CTR"]]
 
             paint: {
-                "fill-color": Global.airspaceRed,
+                "fill-color": Global.mapAirspaceRed,
                 "fill-opacity": flightMap.airspaceFillOpacity
             }
         }
@@ -371,7 +449,7 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["==", ["get", "CAT"], "CTR"]]
 
             paint: {
-                "line-color": Global.airspaceBlue,
+                "line-color": Global.mapAirspaceBlue,
                 "line-width": 2,
                 "line-dasharray": [4.0, 3.0]
             }
@@ -385,23 +463,8 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["==", ["get", "CAT"], "NRA"]]
 
             paint: {
-                "line-color": Global.airspaceGreen,
+                "line-color": Global.mapAirspaceGreen,
                 "line-width": 2
-            }
-        }
-
-        LayerParameter {
-            id: nra
-            styleId: "NRA"
-            type: "line"
-            property string source: "aviation-data"
-            property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["==", ["get", "CAT"], "NRA"]]
-
-            paint: {
-                "line-color": Global.airspaceGreen,
-                "line-opacity": flightMap.airspaceBandOpacity,
-                "line-width": 7,
-                "line-offset": 3.5
             }
         }
 
@@ -413,24 +476,28 @@ Map {
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["any", ["==", ["get", "CAT"], "DNG"], ["==", ["get", "CAT"], "R"], ["==", ["get", "CAT"], "P"]]]
 
             paint: {
-                "line-color": Global.airspaceRed,
+                "line-color": Global.mapAirspaceRed,
                 "line-width": 2,
                 "line-dasharray": [4.0, 3.0]
             }
         }
 
+        // Line from the ownship position to the next waypoint. Drawn by MapLibre
+        // rather than as a MapPolyline, so that it is as crisp as the other lines
+        // on the map.
         LayerParameter {
-            id: dangerZones
-            styleId: "dangerZones"
+            id: toNextWPLayer
+            styleId: "toNextWP"
             type: "line"
-            property string source: "aviation-data"
-            property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["any", ["==", ["get", "CAT"], "DNG"], ["==", ["get", "CAT"], "R"], ["==", ["get", "CAT"], "P"]]]
+            property string source: "toNextWP"
+
+            layout: {
+                "line-cap": "round"
+            }
 
             paint: {
-                "line-color": Global.airspaceRed,
-                "line-opacity": flightMap.airspaceBandOpacity,
-                "line-width": 7,
-                "line-offset": 3.5
+                "line-color": GlobalSettings.darkMap ? "#ff6b6b" : "#b3261e",
+                "line-width": 2.5
             }
         }
 
@@ -442,10 +509,15 @@ Map {
             property var filter: ["all", ["==", ["get", "CAT"], "PRC"], ["==", ["get", "USE"], "DEP"]]
             property real minzoom: 10.0
 
+            layout: {
+                "line-join": "round",
+                "line-cap": "round"
+            }
+
             paint: {
-                "line-color": ["match", ["get", "GAC"], "blue", Global.airspaceBlue, "red", Global.airspaceRed, Global.airspaceBlue],
-                "line-width": 3.0,
-                "line-dasharray": [3.0, 3.0]
+                "line-color": ["match", ["get", "GAC"], "blue", Global.mapAirspaceBlue, "red", Global.mapAirspaceRed, Global.mapAirspaceBlue],
+                "line-width": 3,
+                "line-dasharray": [1.5, 2.0]
             }
         }
 
@@ -457,10 +529,15 @@ Map {
             property var filter: ["all", ["==", ["get", "CAT"], "PRC"], ["==", ["get", "USE"], "ARR"]]
             property real minzoom: 10.0
 
+            layout: {
+                "line-join": "round",
+                "line-cap": "round"
+            }
+
             paint: {
-                "line-color": ["match", ["get", "GAC"], "blue", Global.airspaceBlue, "red", Global.airspaceRed, Global.airspaceBlue],
-                "line-width": 3.0,
-                "line-dasharray": [9.0, 3.0]
+                "line-color": ["match", ["get", "GAC"], "blue", Global.mapAirspaceBlue, "red", Global.mapAirspaceRed, Global.mapAirspaceBlue],
+                "line-width": 3,
+                "line-dasharray": [5.0, 2.0]
             }
         }
 
@@ -472,9 +549,14 @@ Map {
             property var filter: ["all", ["==", ["get", "CAT"], "PRC"], ["!=", ["get", "USE"], "ARR"], ["!=", ["get", "USE"], "DEP"]]
             property real minzoom: 10.0
 
+            layout: {
+                "line-join": "round",
+                "line-cap": "round"
+            }
+
             paint: {
-                "line-color": ["match", ["get", "GAC"], "blue", Global.airspaceBlue, "red", Global.airspaceRed, Global.airspaceBlue],
-                "line-width": 3.0
+                "line-color": ["match", ["get", "GAC"], "blue", Global.mapAirspaceBlue, "red", Global.mapAirspaceRed, Global.mapAirspaceBlue],
+                "line-width": 3
             }
         }
 
@@ -520,14 +602,18 @@ Map {
             layout: {
                 "symbol-placement": "line",
                 "text-field": ["get", "NAM"],
-                "text-size": 1.14*GlobalSettings.fontSize,
+                "text-size": 0.95*GlobalSettings.fontSize,
+                "text-letter-spacing": 0.02,
                 "symbol-spacing": 140
             }
 
+            // White text on a broad halo in the color of the pattern: reads like a
+            // small colored tag on any background, without a white box
             paint: {
-                "text-color": flightMap.overlayLabelColor,
-                "text-halo-width": 10,
-                "text-halo-color": flightMap.overlayHaloColor
+                "text-color": "white",
+                "text-halo-width": 3,
+                "text-halo-blur": 0.5,
+                "text-halo-color": ["match", ["get", "GAC"], "blue", Global.mapAirspaceBlue, "red", Global.mapAirspaceRed, Global.mapAirspaceBlue]
             }
         }
 
@@ -544,14 +630,18 @@ Map {
             layout: {
                 "symbol-placement": "line",
                 "text-field": ["get", "NAM"],
-                "text-size": 1.14*GlobalSettings.fontSize,
+                "text-size": 0.95*GlobalSettings.fontSize,
+                "text-letter-spacing": 0.02,
                 "symbol-spacing": 140
             }
 
+            // White text on a broad halo in the color of the pattern: reads like a
+            // small colored tag on any background, without a white box
             paint: {
-                "text-color": flightMap.overlayLabelColor,
-                "text-halo-width": 10,
-                "text-halo-color": flightMap.overlayHaloColor
+                "text-color": "white",
+                "text-halo-width": 3,
+                "text-halo-blur": 0.5,
+                "text-halo-color": ["match", ["get", "GAC"], "blue", Global.mapAirspaceBlue, "red", Global.mapAirspaceRed, Global.mapAirspaceBlue]
             }
         }
 
@@ -905,15 +995,6 @@ Map {
         }
     }
 
-    MapPolyline {
-        id: toNextWP
-        visible: PositionProvider.lastValidCoordinate.isValid &&
-                 (Navigator.remainingRouteInfo.status === RemainingRouteInfo.OnRoute)
-        line.width: 2
-        line.color: 'darkred'
-        path: visible ? [PositionProvider.lastValidCoordinate, Navigator.remainingRouteInfo.nextWP.coordinate] : []
-    }
-
     MapQuickItem {
         id: ownPosition
 
@@ -957,8 +1038,14 @@ Map {
 
                 source: PositionProvider.icon
 
-                sourceSize.width: 50
-                sourceSize.height: 50
+                // Rasterize the SVG at the resolution of the screen, not at 50
+                // device pixels, which would be scaled up and look blurry
+                width: 50
+                height: 50
+                sourceSize.width: 50*Screen.devicePixelRatio
+                sourceSize.height: 50*Screen.devicePixelRatio
+                smooth: true
+                mipmap: true
             }
         }
     }
