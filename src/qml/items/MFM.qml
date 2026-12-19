@@ -834,18 +834,6 @@ Item {
                         Layout.fillHeight: true
                         Layout.leftMargin: SafeInsets.left
 
-                        MapButton {
-                            id: menuButton
-
-                            icon.source: "/icons/material/ic_menu.svg"
-                            visible: !Global.currentVAC.isValid
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                Global.drawer.open()
-                            }
-                        }
-
                         Control {
                             Layout.alignment: Qt.AlignHCenter
                             Layout.fillHeight: true
@@ -855,8 +843,8 @@ Item {
                                 Material.elevation: 1
                                 anchors {
                                     fill: parent
-                                    bottomMargin: menuButton.bottomInset
-                                    topMargin: menuButton.topInset
+                                    bottomMargin: northButton.bottomInset
+                                    topMargin: northButton.topInset
                                 }
 
                                 opacity: GlobalSettings.nightMode ? 0.3 : 1.0
@@ -1119,7 +1107,7 @@ Item {
             ColumnLayout {
                 id: cl
 
-                SplitView.minimumHeight: bottomInset.implicitHeight
+                SplitView.minimumHeight: tabBar.implicitHeight
 
                 // Kept in Global, because MapPage reloads this item when settings change.
                 // The SplitView handle sets preferredHeight directly, hence the write-back.
@@ -1183,14 +1171,13 @@ Item {
                     }
                 }
 
-                // Keeps the map clear of the system navigation bar at the bottom
-                Rectangle {
-                    id: bottomInset
+                MapTabBar {
+                    id: tabBar
 
                     Layout.fillWidth: true
-                    implicitHeight: SafeInsets.bottom
 
-                    color: instrumentBar.barColor
+                    // An approach chart is a page of its own, with a back button
+                    showTabs: !Global.currentVAC.isValid
                 }
             }
         }

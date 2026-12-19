@@ -690,6 +690,7 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/items/ImportManager.qml
     qml/items/MapButton.qml
     qml/items/MapSet.qml
+    qml/items/MapTabBar.qml
     qml/items/MenuToolButton.qml
     qml/items/MFM.qml
     qml/items/InstrumentBar.qml
