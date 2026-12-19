@@ -167,7 +167,8 @@ Rectangle {
         id: col
 
         anchors.fill: parent
-        anchors.topMargin: bar.topInset
+        // Slightly into the inset: the status bar icons do not fill it
+        anchors.topMargin: Math.max(0, bar.topInset - 0.4*bar.fontSize)
         anchors.leftMargin: SafeInsets.left
         anchors.rightMargin: SafeInsets.right
         spacing: 0
@@ -186,8 +187,10 @@ Rectangle {
             Layout.fillWidth: true
             Layout.leftMargin: 0.35*bar.fontSize
             Layout.rightMargin: 0.35*bar.fontSize
-            Layout.topMargin: 0.3*bar.fontSize
-            Layout.bottomMargin: 0.35*bar.fontSize
+            Layout.topMargin: 0.1*bar.fontSize
+            // The line below has its own leading above the text: a small margin
+            // here gives it equal space above and below
+            Layout.bottomMargin: (bar.onRoute || (bar.routeNote !== "")) ? 0 : 0.3*bar.fontSize
 
             // One row of six fields where there is room, otherwise two rows of three
             columns: (bar.width > 36*bar.fontSize) ? 6 : 3
@@ -279,8 +282,10 @@ Rectangle {
             Layout.fillWidth: true
             Layout.leftMargin: 0.6*bar.fontSize
             Layout.rightMargin: 0.6*bar.fontSize
-            Layout.topMargin: 0
-            Layout.bottomMargin: 0.3*bar.fontSize
+            // The text has more leading above than below: pull it up a bit, so
+            // that it sits halfway between the fields and the map
+            Layout.topMargin: -0.15*bar.fontSize
+            Layout.bottomMargin: 0.15*bar.fontSize
 
             visible: bar.onRoute
 
@@ -310,7 +315,7 @@ Rectangle {
             Layout.leftMargin: 0.6*bar.fontSize
             Layout.rightMargin: 0.6*bar.fontSize
             Layout.topMargin: 0
-            Layout.bottomMargin: 0.3*bar.fontSize
+            Layout.bottomMargin: 0.2*bar.fontSize
 
             visible: !bar.onRoute && (bar.routeNote !== "")
             text: bar.routeNote
