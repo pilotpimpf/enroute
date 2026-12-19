@@ -526,6 +526,10 @@ Page {
                     NumberAnimation { properties: "y"; duration: 150; easing.type: Easing.OutQuad }
                 }
 
+                // Space above the first and below the last card
+                header: Item { height: 0.75*flightRoutePage.font.pixelSize }
+                footer: Item { height: 0.75*flightRoutePage.font.pixelSize }
+
                 model: DelegateModel {
                     id: routeDelegateModel
 
@@ -627,7 +631,7 @@ Page {
                             anchors.verticalCenter: parent.verticalCenter
                             width: dragItem.width
                             height: itemColumn.implicitHeight
-                            color: Global.pageBackgroundColor
+                            color: "transparent"
 
                             onYChanged: dragItem.updateDrag()
 
@@ -674,150 +678,186 @@ Page {
                                 anchors.top: parent.top
                                 spacing: 0
 
-                                RowLayout {
-                                    width: itemColumn.width
+                                // The waypoint, as a card with rounded corners
+                                Rectangle {
+                                    id: card
 
-                                    WaypointDelegate {
-                                        Layout.fillWidth: true
-                                        waypoint: dragItem.modelData
-                                    }
+                                    x: 0.75*flightRoutePage.font.pixelSize
+                                    width: itemColumn.width - 2*x
+                                    height: cardRow.implicitHeight
+                                    radius: 0.6*flightRoutePage.font.pixelSize
+                                    color: Global.cardColor
+                                    clip: true
 
-                                    ToolButton {
-                                        id: editButton
+                                    RowLayout {
+                                        id: cardRow
 
-                                        visible: dragItem.modelData.icon.indexOf("WP") !== -1
-                                        icon.source: "/icons/material/ic_mode_edit.svg"
-                                        onClicked: {
-                                            PlatformAdaptor.vibrateBrief()
-                                            wpEditor.waypoint = dragItem.modelData
-                                            wpEditor.index = dragItem.index
-                                            wpEditor.open()
-                                        }
-                                    }
+                                        width: card.width
 
-                                    // A drag handle. This must NOT be a Button: an
-                                    // AbstractButton grabs the pointer and the DragHandler
-                                    // inside it would never activate. A plain Item works.
-                                    Item {
-                                        id: dragHandle
-
-                                        implicitWidth: editButton.implicitWidth
-                                        implicitHeight: editButton.implicitHeight
-                                        Layout.alignment: Qt.AlignVCenter
-
-                                        Icon {
-                                            anchors.centerIn: parent
-                                            width: 24
-                                            height: 24
-                                            source: "/icons/material/ic_drag_handle.svg"
+                                        WaypointDelegate {
+                                            Layout.fillWidth: true
+                                            waypoint: dragItem.modelData
                                         }
 
-                                        DragHandler {
-                                            id: dragHandler
+                                        ToolButton {
+                                            id: editButton
 
-                                            target: content
-                                            xAxis.enabled: false
-                                            yAxis.enabled: true
+                                            visible: dragItem.modelData.icon.indexOf("WP") !== -1
+                                            icon.source: "/icons/material/ic_mode_edit.svg"
+                                            onClicked: {
+                                                PlatformAdaptor.vibrateBrief()
+                                                wpEditor.waypoint = dragItem.modelData
+                                                wpEditor.index = dragItem.index
+                                                wpEditor.open()
+                                            }
+                                        }
 
-                                            onActiveChanged: {
-                                                if (active) {
-                                                    routeView.draggedIndex = dragItem.DelegateModel.itemsIndex
-                                                } else {
-                                                    let from = routeView.draggedIndex
-                                                    let to = dragItem.DelegateModel.itemsIndex
-                                                    routeView.draggedIndex = -1
-                                                    if ((from >= 0) && (from !== to)) {
-                                                        PlatformAdaptor.vibrateBrief()
-                                                        routeView.keepingScrollPosition(() => Navigator.flightRoute.move(from, to))
+                                        // A drag handle. This must NOT be a Button: an
+                                        // AbstractButton grabs the pointer and the DragHandler
+                                        // inside it would never activate. A plain Item works.
+                                        Item {
+                                            id: dragHandle
+
+                                            implicitWidth: editButton.implicitWidth
+                                            implicitHeight: editButton.implicitHeight
+                                            Layout.alignment: Qt.AlignVCenter
+
+                                            Icon {
+                                                anchors.centerIn: parent
+                                                width: 24
+                                                height: 24
+                                                source: "/icons/material/ic_drag_handle.svg"
+                                            }
+
+                                            DragHandler {
+                                                id: dragHandler
+
+                                                target: content
+                                                xAxis.enabled: false
+                                                yAxis.enabled: true
+
+                                                onActiveChanged: {
+                                                    if (active) {
+                                                        routeView.draggedIndex = dragItem.DelegateModel.itemsIndex
+                                                    } else {
+                                                        let from = routeView.draggedIndex
+                                                        let to = dragItem.DelegateModel.itemsIndex
+                                                        routeView.draggedIndex = -1
+                                                        if ((from >= 0) && (from !== to)) {
+                                                            PlatformAdaptor.vibrateBrief()
+                                                            routeView.keepingScrollPosition(() => Navigator.flightRoute.move(from, to))
+                                                        }
                                                     }
                                                 }
                                             }
                                         }
-                                    }
 
-                                    MenuToolButton {
-                                        id: wpMenuTB
+                                        MenuToolButton {
+                                            id: wpMenuTB
 
-                                        menu: AutoSizingMenu {
-                                            id: wpMenu
+                                            menu: AutoSizingMenu {
+                                                id: wpMenu
 
-                                            // The library changes while this delegate exists. The
-                                            // state only matters while the menu is open, so evaluate
-                                            // it on opening rather than tracking every change.
-                                            onAboutToShow: addToLibraryAction.enabled = (dragItem.modelData.category === "WP") && !WaypointLibrary.hasNearbyEntry(dragItem.modelData)
+                                                // The library changes while this delegate exists. The
+                                                // state only matters while the menu is open, so evaluate
+                                                // it on opening rather than tracking every change.
+                                                onAboutToShow: addToLibraryAction.enabled = (dragItem.modelData.category === "WP") && !WaypointLibrary.hasNearbyEntry(dragItem.modelData)
 
-                                            Action {
-                                                text: qsTr("Move Up")
+                                                Action {
+                                                    text: qsTr("Move Up")
 
-                                                enabled: dragItem.index > 0
-                                                onTriggered: {
-                                                    PlatformAdaptor.vibrateBrief()
-                                                    wpMenu.close() // Necessary on some devices, or else menu will stay open
+                                                    enabled: dragItem.index > 0
+                                                    onTriggered: {
+                                                        PlatformAdaptor.vibrateBrief()
+                                                        wpMenu.close() // Necessary on some devices, or else menu will stay open
 
-                                                    routeView.keepingScrollPosition(() => Navigator.flightRoute.moveUp(dragItem.index))
+                                                        routeView.keepingScrollPosition(() => Navigator.flightRoute.moveUp(dragItem.index))
+                                                    }
                                                 }
-                                            }
 
-                                            Action {
-                                                text: qsTr("Move Down")
+                                                Action {
+                                                    text: qsTr("Move Down")
 
-                                                enabled: dragItem.index < Navigator.flightRoute.size-1
-                                                onTriggered: {
-                                                    PlatformAdaptor.vibrateBrief()
-                                                    wpMenu.close() // Necessary on some devices, or else menu will stay open
+                                                    enabled: dragItem.index < Navigator.flightRoute.size-1
+                                                    onTriggered: {
+                                                        PlatformAdaptor.vibrateBrief()
+                                                        wpMenu.close() // Necessary on some devices, or else menu will stay open
 
-                                                    routeView.keepingScrollPosition(() => Navigator.flightRoute.moveDown(dragItem.index))
+                                                        routeView.keepingScrollPosition(() => Navigator.flightRoute.moveDown(dragItem.index))
+                                                    }
                                                 }
-                                            }
 
-                                            Action {
-                                                text: qsTr("Remove")
+                                                Action {
+                                                    text: qsTr("Remove")
 
-                                                onTriggered: {
-                                                    PlatformAdaptor.vibrateBrief()
-                                                    wpMenu.close() // Necessary on some devices, or else menu will stay open
+                                                    onTriggered: {
+                                                        PlatformAdaptor.vibrateBrief()
+                                                        wpMenu.close() // Necessary on some devices, or else menu will stay open
 
-                                                    routeView.keepingScrollPosition(() => Navigator.flightRoute.removeWaypoint(dragItem.index))
+                                                        routeView.keepingScrollPosition(() => Navigator.flightRoute.removeWaypoint(dragItem.index))
+                                                    }
                                                 }
-                                            }
 
-                                            Rectangle {
-                                                height: 1
-                                                Layout.fillWidth: true
-                                                color: Global.dividerColor
-                                            }
-
-                                            Action {
-                                                id: addToLibraryAction
-
-                                                text: qsTr("Add to waypoint library")
-
-                                                onTriggered: {
-                                                    PlatformAdaptor.vibrateBrief()
-                                                    wpMenu.close() // Necessary on some devices, or else menu will stay open
-
-                                                    WaypointLibrary.add(dragItem.modelData)
-                                                    Global.toast.doToast(qsTr("Added %1 to waypoint library.").arg(dragItem.modelData.extendedName))
+                                                Rectangle {
+                                                    height: 1
+                                                    Layout.fillWidth: true
+                                                    color: Global.dividerColor
                                                 }
-                                            }
 
+                                                Action {
+                                                    id: addToLibraryAction
+
+                                                    text: qsTr("Add to waypoint library")
+
+                                                    onTriggered: {
+                                                        PlatformAdaptor.vibrateBrief()
+                                                        wpMenu.close() // Necessary on some devices, or else menu will stay open
+
+                                                        WaypointLibrary.add(dragItem.modelData)
+                                                        Global.toast.doToast(qsTr("Added %1 to waypoint library.").arg(dragItem.modelData.extendedName))
+                                                    }
+                                                }
+
+                                            }
                                         }
                                     }
-                                }
+                                } // card
 
-                                ItemDelegate {
+                                // The leg to the next waypoint: a magenta route line
+                                // below the waypoint icon, with distance and course
+                                Item {
                                     width: itemColumn.width
+                                    height: legLabel.implicitHeight
 
                                     visible: dragItem.index < Navigator.flightRoute.size-1
-                                    icon.source: "/icons/vertLine.svg"
-                                    enabled: false
-                                    text: {
-                                        // dragItem.index is transiently -1 while a delegate is
-                                        // being torn down, so guard against a missing leg.
-                                        let leg = Navigator.flightRoute.legs[dragItem.index]
-                                        if (leg === undefined)
-                                            return ""
-                                        return leg.description(Navigator.wind, Navigator.aircraft)
+
+                                    Rectangle {
+                                        // Centered below the waypoint icon of the card
+                                        x: card.x + 28 - width/2
+                                        width: 3
+                                        height: parent.height
+                                        color: "#e05ad0"
+                                    }
+
+                                    Label {
+                                        id: legLabel
+
+                                        x: card.x + 56
+                                        width: parent.width - x - card.x
+                                        topPadding: 0.6*flightRoutePage.font.pixelSize
+                                        bottomPadding: 0.6*flightRoutePage.font.pixelSize
+                                        font.pixelSize: 0.9*flightRoutePage.font.pixelSize
+                                        font.features: { "tnum": 1 }
+                                        color: Global.chromeMutedTextColor
+                                        wrapMode: Text.WordWrap
+                                        text: {
+                                            // dragItem.index is transiently -1 while a delegate is
+                                            // being torn down, so guard against a missing leg.
+                                            let leg = Navigator.flightRoute.legs[dragItem.index]
+                                            if (leg === undefined)
+                                                return ""
+                                            return leg.description(Navigator.wind, Navigator.aircraft)
+                                        }
                                     }
                                 }
                             }
@@ -1028,9 +1068,13 @@ Page {
                 id: addWPButton
 
                 visible: (sv.currentIndex === 0)
-                flat: true
+                Material.background: Global.chromeAccentColor
+                Material.foreground: "white"
+                icon.color: "white"
 
                 Layout.alignment: Qt.AlignHCenter
+                Layout.fillWidth: true
+                Layout.maximumWidth: 25*flightRoutePage.font.pixelSize
                 text: qsTr("Add Waypoint")
                 icon.source: "/icons/material/ic_add_circle.svg"
 

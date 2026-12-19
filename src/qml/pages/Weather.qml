@@ -86,7 +86,12 @@ Page {
                 id: stationItem
                 required property var model
                 width: stationList.width
-                height: idel.height
+                height: card.height + 0.5*page.font.pixelSize
+
+                // Flight category of the METAR: 0 VFR, 1 MVFR, 2 IFR, 3 LIFR, 4 unknown
+                readonly property int category: model.modelData.metar.isValid ? model.modelData.metar.flightCategory : 4
+                readonly property string categoryText: ["VFR", "MVFR", "IFR", "LIFR", ""][category]
+                readonly property color categoryColor: ["#3fb950", "#d6b63a", "#e5534b", "#c75fd8", "transparent"][category]
 
                 // Emitted on click and when DecoratedListView turns a Return/Enter
                 // key press into a click on the highlighted station.
@@ -100,16 +105,48 @@ Page {
                     dialog.open()
                 }
 
-                // Color according to METAR/FAA flight category
+                // The station as a card, with a strip and a badge in the color
+                // of its flight category
                 Rectangle {
-                    anchors.fill: parent
-                    color: stationItem.model.modelData.metar.isValid ? stationItem.model.modelData.metar.flightCategoryColor : "transparent"
-                    opacity: 0.2
+                    id: card
+
+                    x: 0.75*page.font.pixelSize
+                    y: 0.25*page.font.pixelSize
+                    width: parent.width - 2*x
+                    height: idel.height
+                    radius: 0.6*page.font.pixelSize
+                    color: Global.cardColor
+                    clip: true
+
+                    Rectangle {
+                        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                        width: 5
+                        color: stationItem.categoryColor
+                    }
+
+                    Label {
+                        anchors { right: parent.right; top: parent.top; margins: 0.6*page.font.pixelSize }
+                        visible: stationItem.categoryText !== ""
+                        text: stationItem.categoryText
+                        font.pixelSize: 0.8*page.font.pixelSize
+                        font.weight: Font.Bold
+                        color: "white"
+                        leftPadding: 0.4*page.font.pixelSize
+                        rightPadding: 0.4*page.font.pixelSize
+                        topPadding: 0.1*page.font.pixelSize
+                        bottomPadding: 0.1*page.font.pixelSize
+                        background: Rectangle {
+                            radius: 0.3*page.font.pixelSize
+                            color: stationItem.categoryColor
+                        }
+                    }
                 }
 
                 WordWrappingItemDelegate {
-                    leftPadding: SafeInsets.left+16
-                    rightPadding: SafeInsets.right+16
+                    x: card.x
+                    y: card.y
+                    leftPadding: 16
+                    rightPadding: 5*page.font.pixelSize // room for the category badge
 
                     id: idel
                     text: {
@@ -127,7 +164,7 @@ Page {
                     icon.source: stationItem.model.modelData.waypoint.icon
                     icon.color: "transparent"
 
-                    width: parent.width
+                    width: card.width
 
                     onClicked: stationItem.clicked()
                 }
@@ -173,7 +210,7 @@ Page {
                 color: Global.pageBackgroundColor
                 visible: stationList.count === 0
 
-                Text {
+                Label {
                     anchors.fill: parent
 
                     leftPadding: font.pixelSize

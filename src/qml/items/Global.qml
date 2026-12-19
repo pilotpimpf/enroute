@@ -75,6 +75,7 @@ Item {
     readonly property color chromeAccentColor: "#4da3ff"
     readonly property color toastColor: "#2b3240"
     readonly property color dimColor: "#a0000000" // behind modal dialogs and the drawer
+    readonly property color cardColor: GlobalSettings.nightMode ? "#232831" : "#eef1f5" // list entries shown as cards
 
     //
     // GUI Warnings
@@ -219,14 +220,15 @@ Item {
     // avoided in favor of these roles.
     //
     // "pageBackgroundColor" is the opaque surface painted behind full-page
-    // overlay messages (e.g. the "no charts installed" notice) and the
-    // "▲ more ▲" fade labels. It is deliberately left to pair with the Material
+    // overlay messages (e.g. the "no charts installed" notice) and behind list
+    // rows that must be opaque. In night mode it equals the Material background
+    // of the dark theme (see AppWindow.qml). It is deliberately left to pair with the Material
     // theme's default text color (light in night mode), which is why the two
     // must be flipped together. "dividerColor" is the near-black/near-white hue
     // for thin separators, menu dividers, focus frames and outline borders that
     // must read on either background (cf. airspaceNeutral).
     //
-    readonly property color pageBackgroundColor: GlobalSettings.nightMode ? "black" : "white"
+    readonly property color pageBackgroundColor: GlobalSettings.nightMode ? "#181b21" : "white"
     readonly property color dividerColor:        GlobalSettings.nightMode ? "#e0e0e0" : "black"
 
     // Text and placeholders of invalid input, and error messages. Plain "red"
