@@ -985,7 +985,8 @@ Item {
                         }
                     }
 
-                    // Column 3: North Button / Spacer / Zoom In / Zoom Out / Show Sideview
+                    // Column 3: North Button / Layers. There are no zoom buttons: zooming
+                    // is done with two fingers, the mouse wheel or the keyboard.
                     ColumnLayout {
                         Layout.fillHeight: true
                         Layout.rightMargin: SafeInsets.right
@@ -1008,21 +1009,42 @@ Item {
                             }
                         }
 
+                        // Layers: the side view and the raster maps
                         MapButton {
-                            id: rasterMapButton
+                            id: layersButton
 
                             icon.source: "/icons/material/ic_layers.svg"
-                            visible: GeoMapProvider.availableRasterMaps.length !== 0
 
                             onClicked: {
                                 PlatformAdaptor.vibrateBrief()
-                                rasterMenu.popup()
-
+                                layersMenu.popup()
                             }
 
                             AutoSizingMenu {
-                                id: rasterMenu
+                                id: layersMenu
                                 cascade: true
+
+                                // Number of items above the raster maps
+                                readonly property int fixedItems: 2
+
+                                CheckDelegate {
+                                    text: qsTr("Side View")
+                                    checked: Global.sideViewHeight >= root.sideViewMinUsableHeight
+
+                                    onClicked: {
+                                        PlatformAdaptor.vibrateBrief()
+                                        layersMenu.close()
+                                        if (checked)
+                                            openSideViewAnimation.running = true
+                                        else
+                                            closeSideViewAnimation.running = true
+                                    }
+                                }
+
+                                MenuSeparator {
+                                    visible: GeoMapProvider.availableRasterMaps.length !== 0
+                                    height: visible ? implicitHeight : 0
+                                }
 
                                 Instantiator {
                                     model: GeoMapProvider.availableRasterMaps
@@ -1034,61 +1056,15 @@ Item {
 
                                         onClicked: {
                                             PlatformAdaptor.vibrateBrief()
-                                            rasterMenu.close()
+                                            layersMenu.close()
                                             GeoMapProvider.currentRasterMap = checked ? modelData : ""
                                             flightMap.clearData()
                                         }
-
                                     }
 
-                                    onObjectAdded: (index, object) => rasterMenu.insertItem(index, object)
-                                    onObjectRemoved: (index, object) => rasterMenu.removeItem(object)
+                                    onObjectAdded: (index, object) => layersMenu.insertItem(layersMenu.fixedItems + index, object)
+                                    onObjectRemoved: (index, object) => layersMenu.removeItem(object)
                                 }
-
-                            }
-                        }
-
-                        Item {
-                            Layout.fillHeight: true
-                        }
-
-                        MapButton {
-                            id: zoomIn
-
-                            icon.source: "/icons/material/ic_add.svg"
-                            enabled: flightMap.zoomLevel < flightMap.maximumZoomLevel
-                            autoRepeat: true
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                flightMap.zoomLevel += 1
-                            }
-                        }
-
-                        MapButton {
-                            id: zoomOut
-
-                            icon.source: "/icons/material/ic_remove.svg"
-                            enabled: flightMap.zoomLevel > flightMap.minimumZoomLevel
-                            autoRepeat: true
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                const newZoomLevel = Math.max(flightMap.zoomLevel - 1, flightMap.minimumZoomLevel)
-                                flightMap.zoomLevel = newZoomLevel
-                            }
-                        }
-
-                        MapButton {
-                            id: showSideView
-
-                            icon.source: "/icons/material/ic_keyboard_arrow_up.svg"
-                            visible: Global.sideViewHeight < root.sideViewMinUsableHeight
-                            autoRepeat: true
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                openSideViewAnimation.running = true
                             }
 
                             NumberAnimation {
@@ -1098,7 +1074,10 @@ Item {
                                 to: 200
                                 duration: 200
                             }
+                        }
 
+                        Item {
+                            Layout.fillHeight: true
                         }
                     }
                 }

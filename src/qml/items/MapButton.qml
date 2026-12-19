@@ -23,12 +23,18 @@ import QtQuick.Controls.Material
 import akaflieg_freiburg.enroute
 
 
+// Button on the moving map: a dark, slightly see-through square with rounded
+// corners, like the instrument bar and the tab bar
 RoundButton {
     height: 4*font.pixelSize
     width: 4*font.pixelSize
 
-    icon.height: 2*font.pixelSize
-    icon.width: 2*font.pixelSize
+    radius: 0.6*font.pixelSize
 
-    Material.background: GlobalSettings.nightMode ? undefined : "white"
+    icon.height: 1.6*font.pixelSize
+    icon.width: 1.6*font.pixelSize
+    icon.color: Global.chromeTextColor
+
+    Material.background: Global.chromeTranslucentColor
+    Material.elevation: 2
 }
