@@ -598,6 +598,22 @@ AppWindow {
                             }
                         }
 
+                        ItemDelegate { // Map data copyright (formerly a link on the map)
+                            text: qsTr("Map Data Copyright Information")
+                            icon.source: "/icons/material/ic_map.svg"
+
+                            onClicked: {
+                                PlatformAdaptor.vibrateBrief()
+                                aboutMenu.close()
+                                drawer.close()
+                                Global.dialogLoader.active = false
+                                Global.dialogLoader.setSource("dialogs/LongTextDialog.qml", {title: qsTr("Map Data Copyright Information"),
+                                                                  text: GeoMapProvider.copyrightNotice,
+                                                                  standardButtons: Dialog.Ok})
+                                Global.dialogLoader.active = true
+                            }
+                        }
+
                         ItemDelegate { // Privacy Policy
                             text: qsTr("Privacy Policy")
                             icon.source: "/icons/material/ic_vpn_key.svg"

@@ -847,13 +847,14 @@ Item {
                                     topMargin: northButton.topInset
                                 }
 
-                                opacity: GlobalSettings.nightMode ? 0.3 : 1.0
+                                // Dark like the map buttons, readable on light and dark maps
+                                Material.background: Global.chromeTranslucentColor
                                 visible: (!Global.currentVAC.isValid) && !horizontalScale.visible
 
                                 contentItem: Scale {
                                     anchors.fill: parent
 
-                                    color: Material.foreground
+                                    color: Global.chromeTextColor
                                     pixelPer10km: flightMap.pixelPer10km
                                     vertical: true
                                 }
@@ -941,44 +942,25 @@ Item {
                             Layout.fillWidth: true
                         }
 
-                        Label {
-                            Layout.alignment: Qt.AlignRight
-
-                            visible: (!Global.currentVAC.isValid)
-                            text: "<font size='2'><a href='xx'>&nbsp;"+qsTr("ⓒ Map Data")+"&nbsp;</a></font>"
-                            textFormat: Text.StyledText // uses <font>/<a>; StyledText is enough and cheaper than RichText
-                            opacity: 0.8
-
-                            //style: Text.Outline
-                            //styleColor: GlobalSettings.nightMode ? "black" : "white"
-                            background: Pane { opacity: GlobalSettings.nightMode ? 0.3 : 0.8 }
-                            onLinkActivated: {
-                                PlatformAdaptor.vibrateBrief()
-                                Global.dialogLoader.active = false
-                                Global.dialogLoader.setSource("../dialogs/LongTextDialog.qml", {title: qsTr("Map Data Copyright Information"),
-                                                                  text: GeoMapProvider.copyrightNotice,
-                                                                  standardButtons: Dialog.Ok})
-                                Global.dialogLoader.active = true
-                            }
-                        }
+                        // The map data copyright is in the drawer, under "About"
 
                         Pane {
                             id: horizontalScale
 
                             Material.elevation: 1
+                            Material.background: Global.chromeTranslucentColor
                             Layout.bottomMargin: 14
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             Layout.preferredHeight: 24
 
-                            opacity: GlobalSettings.nightMode ? 0.3 : 1.0
                             visible: (!Global.currentVAC.isValid) && (gridView.height > gridView.width)
 
                             contentItem: Scale
                             {
                                 anchors.fill: parent
 
-                                color: Material.foreground
+                                color: Global.chromeTextColor
                                 pixelPer10km: flightMap.pixelPer10km
                                 vertical: false
                             }

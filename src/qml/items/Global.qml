@@ -57,6 +57,10 @@ Item {
     property vac currentVAC
     property vac defaultVAC
 
+    // Message of the side view that the user dismissed, until the app restarts.
+    // Kept here, because MapPage reloads the side view when settings change.
+    property string dismissedSideviewError
+
     //
     // Colors of the app's chrome
     //

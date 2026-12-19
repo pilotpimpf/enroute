@@ -250,17 +250,34 @@ SideviewQuickItem {
         anchors.centerIn: parent
 
         text: rawSideView.error
-        visible: rawSideView.error !== ""
+        // The user can dismiss a message; it shows again when it changes
+        visible: rawSideView.error !== "" && rawSideView.error !== Global.dismissedSideviewError
         width: 0.66*rawSideView.width
         wrapMode: Text.WordWrap
         horizontalAlignment: Text.AlignHCenter
 
         leftPadding: font.pixelSize/2.0
-        rightPadding: font.pixelSize/2.0
+        rightPadding: 2*font.pixelSize
         bottomPadding: font.pixelSize/4.0
         topPadding: font.pixelSize/4.0
 
         background: Pane { Material.elevation: 1 }
+
+        ToolButton {
+            anchors.top: parent.top
+            anchors.right: parent.right
+            width: 2*errorLabel.font.pixelSize
+            height: 2*errorLabel.font.pixelSize
+            padding: 0
+            icon.source: "/icons/material/ic_clear.svg"
+            icon.width: errorLabel.font.pixelSize
+            icon.height: errorLabel.font.pixelSize
+
+            onClicked: {
+                PlatformAdaptor.vibrateBrief()
+                Global.dismissedSideviewError = rawSideView.error
+            }
+        }
 
         onLinkActivated: {
             PlatformAdaptor.vibrateBrief()
