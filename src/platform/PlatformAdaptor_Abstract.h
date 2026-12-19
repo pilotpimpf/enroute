@@ -281,6 +281,16 @@ signals:
      */
     void windowFocusGained();
 
+    /*! \brief Emitted when no item handled the Back key
+     *
+     *  The Back key or gesture goes to the item that has active focus. If
+     *  neither it nor its parents handle it, this signal is emitted, so that
+     *  the GUI can still go back or exit as it sees fit.
+     *
+     *  Currently emitted on Android only.
+     */
+    void backKeyUnhandled();
+
     /*! \brief Emitted when a serial port configuration changes
      *
      *  This signal is emitted when serial ports become (un)available. This typically happens when the user

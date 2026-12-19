@@ -34,6 +34,9 @@ PageHeader {
     ToolButton {
         id: backButton
 
+        // A page opened by a tab has no back button: the tab bar switches back
+        visible: Global.stackView.currentItem !== Global.tabPage
+
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
 
@@ -51,7 +54,7 @@ PageHeader {
         anchors.verticalCenter: parent.verticalCenter
 
         anchors.left: parent.left
-        anchors.leftMargin: 72
+        anchors.leftMargin: backButton.visible ? 72 : 16
         anchors.right: parent.right
 
         text: (Global.stackView.currentItem as T.Page).title

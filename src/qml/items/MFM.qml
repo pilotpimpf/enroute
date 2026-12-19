@@ -268,7 +268,7 @@ Item {
                         target: null
 
                         // Work around https://bugreports.qt.io/browse/QTBUG-87815
-                        enabled: !waypointDescription.visible && !Global.drawer.opened && !((Global.dialogLoader.item) && (Global.dialogLoader.item as T.Popup).opened)
+                        enabled: !waypointDescription.visible && !((Global.dialogLoader.item) && (Global.dialogLoader.item as T.Popup).opened)
 
                         // When one finger of a pinch is lifted, the drag takes over the remaining
                         // finger. Qt measures its translation from where that finger first touched
@@ -797,7 +797,7 @@ Item {
                     interval: 750
 
                     onTriggered: {
-                        if (drag.active || pinch.active || routeMenu.opened || waypointDescription.visible || Global.drawer.opened)
+                        if (drag.active || pinch.active || routeMenu.opened || waypointDescription.visible)
                             return
                         const pos = hover.point.position
 
@@ -947,7 +947,7 @@ Item {
                             Layout.fillWidth: true
                         }
 
-                        // The map data copyright is in the drawer, under "About"
+                        // The map data copyright is on the "More" page, under "Information"
 
                         Pane {
                             id: horizontalScale
@@ -1102,7 +1102,7 @@ Item {
             ColumnLayout {
                 id: cl
 
-                SplitView.minimumHeight: tabBar.implicitHeight
+                SplitView.minimumHeight: mapBottomInset.implicitHeight
 
                 // Kept in Global, because MapPage reloads this item when settings change.
                 // The SplitView handle sets preferredHeight directly, hence the write-back.
@@ -1113,7 +1113,7 @@ Item {
                     target: null
 
                     // Work around https://bugreports.qt.io/browse/QTBUG-87815
-                    enabled: !waypointDescription.visible && !Global.drawer.opened && !((Global.dialogLoader.item) && (Global.dialogLoader.item as T.Popup).opened)
+                    enabled: !waypointDescription.visible && !((Global.dialogLoader.item) && (Global.dialogLoader.item as T.Popup).opened)
 
                     onActiveTranslationChanged: (delta) => Global.sideViewHeight -= delta.y
 
@@ -1166,13 +1166,15 @@ Item {
                     }
                 }
 
-                MapTabBar {
-                    id: tabBar
+                // Keeps the map clear of the system navigation bar while the tab
+                // bar of the window, which otherwise does that, is hidden (with an
+                // approach chart)
+                Rectangle {
+                    id: mapBottomInset
 
                     Layout.fillWidth: true
-
-                    // An approach chart is a page of its own, with a back button
-                    showTabs: !Global.currentVAC.isValid
+                    implicitHeight: Global.tabBarVisible ? 0 : SafeInsets.bottom
+                    color: Global.chromeColor
                 }
             }
         }

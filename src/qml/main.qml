@@ -22,7 +22,6 @@ import QtCore
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Templates as T
-import QtQuick.Layouts
 
 import akaflieg_freiburg.enroute
 import "dialogs"
@@ -47,7 +46,7 @@ AppWindow {
 
     // Android only: color of the status-bar icons. The status-bar strip is always
     // covered by something dark: the instrument bar at the top of the moving map
-    // (see InstrumentBar), the teal page header, or the drawer. The icons are
+    // (see InstrumentBar), the teal page header. The icons are
     // therefore always white, as on the other platforms, which keep the fixed
     // dark color scheme set above.
     readonly property bool darkStatusBarIcons: false
@@ -161,7 +160,7 @@ AppWindow {
     // macOS only: a native menu bar. Without one, Qt never translates the
     // application menu and keeps its "About" and "Preferences" items hidden.
     // The menu bar lives outside of the window and takes no space in it. Other
-    // platforms keep the drawer and do not show this item at all.
+    // platforms have the "More" page and do not show this item at all.
     MenuBar {
         visible: Qt.platform.os === "osx"
 
@@ -181,7 +180,6 @@ AppWindow {
             Action {
                 text: "About"
                 onTriggered: {
-                    drawer.close()
                     stackView.pop()
                     stackView.push("pages/InfoPage.qml")
                 }
@@ -190,7 +188,6 @@ AppWindow {
             Action {
                 text: "Settings"
                 onTriggered: {
-                    drawer.close()
                     stackView.pop()
                     stackView.push("pages/SettingsPage.qml")
                 }
@@ -198,652 +195,17 @@ AppWindow {
         }
     }
 
-    Drawer {
-        id: drawer
 
-        // Take focus while open, so that the Android Back key closes the drawer
-        // instead of falling through to the page below.
-        focus: true
+    // Tab bar at the bottom of the window. It stays in place while the tabs
+    // switch between the map and the pages above it.
+    MapTabBar {
+        id: tabBar
 
-        height: parent.height
-        width: col.implicitWidth
-        Material.roundedScale: Material.NotRounded
-        Overlay.modal: Rectangle { color: Global.dimColor }
-        topPadding: 0
-        leftPadding: 0
-        rightPadding: 0
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
 
-        // When the drawer closes it restores active focus to the page that was
-        // showing when it opened — which, after navigating to a new page, steals
-        // focus back from the freshly-pushed page. Once fully closed, hand focus
-        // to the current page's preferred control instead (if it declares one).
-        // Closing the drawer restores active focus to the page that was showing
-        // when it opened, stealing it back from a freshly-pushed page. Re-assert
-        // the current page's preferred focus once the drawer has fully closed.
-        onClosed: stackView.focusCurrentPage()
-
-        // The submenus are non-modal popups stacked above the modal drawer. A
-        // tap outside is grabbed by the drawer on press, so the release never
-        // reaches the menus and their CloseOnReleaseOutside policy never fires.
-        // Close them explicitly whenever the drawer starts to hide.
-        onAboutToHide: {
-            libraryMenu.close()
-            aboutMenu.close()
-            manualMenu.close()
-        }
-
-        DecoratedScrollView {
-            anchors.fill: parent
-
-            contentWidth: availableWidth // Disable horizontal scrolling
-
-            ColumnLayout {
-                id: col
-
-                spacing: 0
-
-                Label { // Title
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-                    rightPadding: 16
-                    topPadding: 16+SafeInsets.top
-
-                    text: "Enroute Flight Navigation"
-                    color: "white"
-                    font.pixelSize: 20
-                    font.weight: Font.Medium
-
-                    background: Rectangle {
-                        color: Material.primary
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 4
-
-                    color: Material.primary
-                }
-
-                Label { // Subtitle
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-                    rightPadding: 16
-                    Layout.preferredHeight: 20
-
-                    text: "Akaflieg Freiburg" + " • v" + PlatformAdaptor.versionNameForDisplay()
-                    font.pixelSize: 16
-                    color: "white"
-
-                    background: Rectangle {
-                        color: Material.primary
-                    }
-                }
-
-                Rectangle {
-                    Layout.preferredHeight: 18
-                    Layout.fillWidth: true
-
-                    color: Material.primary
-                }
-
-                ItemDelegate { // Aircraft
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-
-                    id: menuItemAircraft
-                    text: qsTr("Aircraft")
-                    icon.source: "/icons/material/ic_airplanemode_active.svg"
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        stackView.pop()
-                        stackView.push("pages/AircraftPage.qml")
-                        drawer.close()
-                    }
-                }
-
-                ItemDelegate {
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-
-                    id: menuItemRoute
-                    text: qsTr("Route and Wind")
-                    icon.source: "/icons/material/ic_directions.svg"
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        stackView.pop()
-                        stackView.push("pages/FlightRouteEditor.qml")
-                        drawer.close()
-                    }
-                }
-
-                ItemDelegate {
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-
-                    id: menuItemApproach
-
-                    text: qsTr("Approach Charts")
-                    icon.source: "/icons/material/ic_flight_land.svg"
-                    visible: !VACLibrary.isEmpty
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        stackView.pop()
-                        stackView.push("pages/VAC.qml")
-                        drawer.close()
-                    }
-                }
-
-                ItemDelegate {
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-
-                    id: menuItemNearby
-
-                    text: qsTr("Nearby Waypoints")
-                    icon.source: "/icons/material/ic_my_location.svg"
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        stackView.pop()
-                        stackView.push("pages/Nearby.qml")
-                        drawer.close()
-                    }
-                }
-
-                ItemDelegate {
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-
-                    id: weatherItem
-
-                    text: qsTr("Weather")
-                    icon.source: "/icons/material/ic_cloud_queue.svg"
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        stackView.pop()
-                        stackView.push("pages/Weather.qml")
-                        drawer.close()
-                    }
-                }
-
-                ItemDelegate {
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-
-                    id: menuItemFlightLog
-
-                    text: qsTr("Flight Log")
-                    icon.source: "/icons/material/ic_flight_log.svg"
-                    visible: GlobalSettings.flightLogEnabled
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        stackView.pop()
-                        stackView.push("pages/FlightLogPage.qml")
-                        drawer.close()
-                    }
-                }
-
-                Rectangle {
-                    Layout.preferredHeight: 1
-                    Layout.fillWidth: true
-
-                    color: Global.dividerColor
-                }
-
-                ItemDelegate {
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-
-                    text: qsTr("Library")
-                    icon.source: "/icons/material/ic_library_books.svg"
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        libraryMenu.open()
-                    }
-
-                    AutoSizingMenu {
-                        id: libraryMenu
-
-                        ItemDelegate {
-                            text: qsTr("Aircraft")
-                            icon.source: "/icons/material/ic_airplanemode_active.svg"
-                            Layout.fillWidth: true
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                stackView.push("pages/AircraftLibrary.qml")
-                                libraryMenu.close()
-                                drawer.close()
-                            }
-                        }
-
-                        ItemDelegate {
-                            text: qsTr("Flight Routes")
-                            icon.source: "/icons/material/ic_directions.svg"
-                            Layout.fillWidth: true
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                stackView.push("pages/FlightRouteLibrary.qml")
-                                libraryMenu.close()
-                                drawer.close()
-                            }
-                        }
-
-                        ItemDelegate {
-                            text: qsTr("Maps and Data")
-                                  + ( DataManager.mapsAndData.updateSize.isNull() ? "" : `<br><font color="#606060" size="2">` + qsTr("Updates available") + "</font>")
-                                  + ( (Navigator.flightStatus === Navigator.Flight) ? `<br><font color="#606060" size="2">` +qsTr("Item not available in flight") + "</font>" : "")
-                            icon.source: "/icons/material/ic_map.svg"
-                            Layout.fillWidth: true
-
-                            enabled: Navigator.flightStatus !== Navigator.Flight
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                stackView.push("pages/DataManagerPage.qml")
-                                libraryMenu.close()
-                                drawer.close()
-                            }
-                        }
-
-                        ItemDelegate {
-                            text: qsTr("Waypoints")
-                            icon.source: "/icons/waypoints/WP.svg"
-                            Layout.fillWidth: true
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                stackView.push("pages/WaypointLibraryPage.qml")
-                                libraryMenu.close()
-                                drawer.close()
-                            }
-                        }
-                    }
-                }
-
-                ItemDelegate {
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-
-                    id: menuItemSettings
-
-                    text: qsTr("Settings")
-                    icon.source: "/icons/material/ic_settings.svg"
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        stackView.pop()
-                        stackView.push("pages/SettingsPage.qml")
-                        drawer.close()
-                    }
-                }
-
-                Rectangle {
-                    Layout.preferredHeight: 1
-                    Layout.fillWidth: true
-
-                    color: Global.dividerColor
-                }
-
-                ItemDelegate {
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-
-                    text: qsTr("Information")
-                    icon.source: "/icons/material/ic_info_outline.svg"
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        aboutMenu.open()
-                    }
-
-                    AutoSizingMenu { // Info Menu
-                        id: aboutMenu
-
-                        ItemDelegate { // SatNav Status
-                            text: qsTr("SatNav Positioning")
-                                  +`<br><font color="#606060" size="2">`
-                                  + (PositionProvider.receivingPositionInfo ? qsTr("Receiving position information.") : qsTr("Not receiving position information."))
-                                  + `</font>`
-                            icon.source: "/icons/material/ic_satellite.svg"
-                            Layout.fillWidth: true
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                stackView.pop()
-                                stackView.push("pages/Positioning.qml")
-                                aboutMenu.close()
-                                drawer.close()
-                            }
-                            background: Rectangle {
-                                anchors.fill: parent
-                                color: PositionProvider.receivingPositionInfo ? "green" : "red"
-                                opacity: 0.2
-                            }
-                        }
-
-                        ItemDelegate { // FLARM Status
-                            Layout.fillWidth: true
-
-                            text: qsTr("Traffic Receiver")
-                                  + `<br><font color="#606060" size="2">`
-                                  + ((TrafficDataProvider.receivingHeartbeat) ? qsTr("Receiving heartbeat.") : qsTr("Not receiving heartbeat."))
-                                  + `</font>`
-                            icon.source: "/icons/material/ic_airplanemode_active.svg"
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                stackView.pop()
-                                stackView.push("pages/TrafficReceiver.qml")
-                                aboutMenu.close()
-                                drawer.close()
-                            }
-                            background: Rectangle {
-                                anchors.fill: parent
-                                color: {
-                                    if (!TrafficDataProvider.receivingHeartbeat)
-                                        return "red"
-                                    if (TrafficDataProvider.currentSourceIsInternetService)
-                                        return "yellow"
-                                    return "green"
-                                }
-                                opacity: 0.2
-                            }
-                        }
-
-                        ItemDelegate { // PressureAltitude
-                            text: qsTr("Device Sensors")
-                            icon.source: "/icons/material/ic_speed.svg"
-                            Layout.fillWidth: true
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                stackView.pop()
-                                stackView.push("pages/PressureAltitude.qml")
-                                aboutMenu.close()
-                                drawer.close()
-                            }
-                        }
-
-                        Rectangle {
-                            height: 1
-                            Layout.fillWidth: true
-                            color: Global.dividerColor
-                        }
-
-                        ItemDelegate { // About
-                            text: qsTr("About Enroute Flight Navigation")
-                            icon.source: "/icons/material/ic_info_outline.svg"
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                stackView.pop()
-                                stackView.push("pages/InfoPage.qml")
-                                aboutMenu.close()
-                                drawer.close()
-                            }
-                        }
-
-                        ItemDelegate { // Map data copyright (formerly a link on the map)
-                            text: qsTr("Map Data Copyright Information")
-                            icon.source: "/icons/material/ic_map.svg"
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                aboutMenu.close()
-                                drawer.close()
-                                Global.dialogLoader.active = false
-                                Global.dialogLoader.setSource("dialogs/LongTextDialog.qml", {title: qsTr("Map Data Copyright Information"),
-                                                                  text: GeoMapProvider.copyrightNotice,
-                                                                  standardButtons: Dialog.Ok})
-                                Global.dialogLoader.active = true
-                            }
-                        }
-
-                        ItemDelegate { // Privacy Policy
-                            text: qsTr("Privacy Policy")
-                            icon.source: "/icons/material/ic_vpn_key.svg"
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                stackView.pop()
-                                stackView.push("pages/PrivacyPage.qml")
-                                aboutMenu.close()
-                                drawer.close()
-                            }
-                        }
-
-                        ItemDelegate { // Participate
-                            text: qsTr("Participate")
-                            icon.source: "/icons/nav_participate.svg"
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                stackView.pop()
-                                stackView.push("pages/ParticipatePage.qml")
-                                aboutMenu.close()
-                                drawer.close()
-                            }
-                        }
-
-                        ItemDelegate { // Donate
-                            text: qsTr("Donate")
-                            icon.source: "/icons/material/ic_attach_money.svg"
-
-                            onClicked: {
-                                if (Qt.platform.os === "ios") {
-                                    Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual/forward.html#donate")
-                                } else {
-                                    PlatformAdaptor.vibrateBrief()
-                                    stackView.pop()
-                                    stackView.push("pages/DonatePage.qml")
-                                    aboutMenu.close()
-                                    drawer.close()
-                                }
-                            }
-                        }
-                    }
-
-                }
-
-                ItemDelegate {
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-
-                    text: qsTr("Manual")
-                    icon.source: "/icons/material/ic_book.svg"
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        manualMenu.open()
-                    }
-
-
-                    AutoSizingMenu {
-                        id: manualMenu
-
-                        ItemDelegate {
-                            text: qsTr("Read manual")
-                            icon.source: "/icons/material/ic_book.svg"
-                            Layout.fillWidth: true
-                            visible: (Qt.platform.os === "ios") || (Qt.platform.os === "android")
-                            height: visible ? undefined : 0
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                stackView.pop()
-                                stackView.push("pages/Manual.qml", {"fileName": "index.html"})
-                                aboutMenu.close()
-                                drawer.close()
-
-                                manualMenu.close()
-                                aboutMenu.close()
-                                drawer.close()
-                            }
-                        }
-
-                        Rectangle {
-                            visible: (Qt.platform.os === "ios")
-                            height: visible ? 1 : 0
-                            Layout.fillWidth: true
-                            color: Global.dividerColor
-                        }
-
-                        ItemDelegate {
-                            text: qsTr("Open in browser")
-                            icon.source: "/icons/material/ic_open_in_browser.svg"
-                            Layout.fillWidth: true
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                manualMenu.close()
-                                aboutMenu.close()
-                                drawer.close()
-                                if (GlobalSettings.alwaysOpenExternalWebsites)
-                                {
-                                    Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual")
-                                    return
-                                }
-                                Global.dialogLoader.active = false
-                                Global.dialogLoader.setSource("dialogs/PrivacyWarning.qml",
-                                                              {
-                                                                  openExternally: true,
-                                                                  text: qsTr("In order to show the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."),
-                                                                  url: "https://akaflieg-freiburg.github.io/enrouteManual"
-                                                              })
-                                Global.dialogLoader.active = true
-                            }
-
-                        }
-
-                        ItemDelegate { // Manual… download as ebook
-                            text: qsTr("Download as ebook")
-                            icon.source: "/icons/material/ic_file_download.svg"
-                            Layout.fillWidth: true
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                manualMenu.close()
-                                aboutMenu.close()
-                                drawer.close()
-                                if (GlobalSettings.alwaysOpenExternalWebsites)
-                                {
-                                    Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual/manual.epub")
-                                    return
-                                }
-                                Global.dialogLoader.active = false
-                                Global.dialogLoader.setSource("dialogs/PrivacyWarning.qml",
-                                                              {
-                                                                  openExternally: true,
-                                                                  text: qsTr("In order to download the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."),
-                                                                  url: "https://akaflieg-freiburg.github.io/enrouteManual/manual.epub"
-                                                              })
-                                Global.dialogLoader.active = true
-                            }
-                        }
-
-                        ItemDelegate { // Manual… download as ebook
-                            text: qsTr("Download as PDF")
-                            icon.source: "/icons/material/ic_file_download.svg"
-                            Layout.fillWidth: true
-
-                            onClicked: {
-                                PlatformAdaptor.vibrateBrief()
-                                manualMenu.close()
-                                aboutMenu.close()
-                                drawer.close()
-                                if (GlobalSettings.alwaysOpenExternalWebsites)
-                                {
-                                    Qt.openUrlExternally("https://akaflieg-freiburg.github.io/enrouteManual/manual.pdf")
-                                    return
-                                }
-                                Global.dialogLoader.active = false
-                                Global.dialogLoader.setSource("dialogs/PrivacyWarning.qml",
-                                                              {
-                                                                  openExternally: true,
-                                                                  text: qsTr("In order to download the manual, <strong>Enroute Flight Navigation</strong> will ask your system to open an external web site hosted by GitHub."),
-                                                                  url: "https://akaflieg-freiburg.github.io/enrouteManual/manual.pdf"
-                                                              })
-                                Global.dialogLoader.active = true
-                            }
-                        }
-
-                    }
-
-                }
-
-                ItemDelegate { // Bug report
-                    Layout.fillWidth: true
-
-                    leftPadding: 16+SafeInsets.left
-
-                    text: qsTr("Bug Report")
-                    icon.source: "/icons/material/ic_bug_report.svg"
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        stackView.pop()
-                        stackView.push("pages/BugReportPage.qml")
-                        aboutMenu.close()
-                        drawer.close()
-                    }
-                }
-
-                Rectangle {
-                    Layout.preferredHeight: 1
-                    Layout.fillWidth: true
-                    visible: Qt.platform.os !== "ios" && Qt.platform.os !== "osx"
-
-                    color: Global.dividerColor
-                }
-
-                ItemDelegate { // Exit
-                    Layout.fillWidth: true
-                    visible: Qt.platform.os !== "ios" && Qt.platform.os !== "osx"
-                    leftPadding: 16+SafeInsets.left
-
-                    text: qsTr("Exit")
-                    icon.source: "/icons/material/ic_exit_to_app.svg"
-
-                    onClicked: {
-                        PlatformAdaptor.vibrateBrief()
-                        drawer.close()
-                        if (Navigator.flightStatus === Navigator.Flight)
-                            exitDialog.open()
-                        else
-                            Qt.quit()
-                    }
-                }
-
-                Item {
-                    Layout.preferredHeight: SafeInsets.bottom
-                }
-
-                Item {
-                    id: spacer
-                    Layout.fillHeight: true
-                }
-            }
-
-        }
-
-        Component.onCompleted: Global.drawer = this
+        visible: Global.tabBarVisible
     }
 
     StackView {
@@ -865,16 +227,19 @@ AppWindow {
         // Let the current page handle Back (and Escape) first, e.g. to leave a
         // mode. Pages that want this define "function handleBack(): bool" and
         // return true if they handled the key. A Keys handler on the page
-        // itself is not reliable: a page opened from the drawer does not have
-        // active focus, because the closing drawer restores focus to the map.
+        // itself is not reliable: a page does not always have active focus.
         function currentPageHandlesBack() {
             return (currentItem !== null) && (typeof currentItem.handleBack === "function") && currentItem.handleBack() // qmllint disable missing-property
         }
 
-        // Fill the window. This formerly used SafeInsets.wHeight/wWidth to work
-        // around ApplicationWindow not tracking its size in the Android split
-        // view; current Qt versions track the window size correctly.
-        anchors.fill: parent
+        // Fill the window above the tab bar. This formerly used
+        // SafeInsets.wHeight/wWidth to work around ApplicationWindow not
+        // tracking its size in the Android split view; current Qt versions
+        // track the window size correctly.
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: Global.tabBarVisible ? tabBar.top : parent.bottom
 
         focus: true
 
@@ -934,21 +299,19 @@ AppWindow {
 
         }
 
+        // Accept the press as well, so that the platform does not report Back as
+        // unhandled (see onBackKeyUnhandled)
+        Keys.onPressed: function (event) {
+            if (event.key === Qt.Key_Back)
+                event.accepted = true
+        }
         Keys.onReleased: function (event) {
-            if ((event.key === Qt.Key_Back || event.key === Qt.Key_Escape) && stackView.currentPageHandlesBack()) {
+            if (event.key === Qt.Key_Escape && stackView.currentPageHandlesBack()) {
                 event.accepted = true
                 return
             }
             if (event.key === Qt.Key_Back) {
-                if (stackView.depth > 1)
-                    stackView.pop()
-                else {
-                    if (Navigator.flightStatus === Navigator.Flight)
-                        exitDialog.open()
-                    else
-                        Qt.quit()
-                }
-
+                view.handleBackKey()
                 event.accepted = true
             }
         }
@@ -962,11 +325,9 @@ AppWindow {
                     (Global.dialogLoader.item as T.Popup).close()
             }
 
+            // The drawer of earlier versions is the "More" page now
             function onRequestOpenDrawer(open) {
-                if (open)
-                    drawer.open()
-                else
-                    drawer.close()
+                Global.openTab(open ? 4 : 0)
             }
 
             function onRequestOpenDialog(url, properties) {
@@ -1082,18 +443,18 @@ AppWindow {
         title: qsTr("Exit…?")
         text: qsTr("Do you wish to exit <strong>Enroute Flight Navigation</strong>?")
 
-        onAccepted: Qt.quit()
+        onAccepted: view.quitApp()
         onRejected: exitDialog.close()
     }
 
     Shortcut {
         sequences: [StandardKey.Quit]
-        onActivated: Qt.quit()
+        onActivated: view.quitApp()
     }
 
     Shortcut {
         sequences: [StandardKey.Close]
-        onActivated: Qt.quit()
+        onActivated: view.quitApp()
     }
 
     Shortcut {
@@ -1236,35 +597,70 @@ AppWindow {
         }
     }
 
-    // Enroute closed unexpectedly if...
-    // * the "route" page is open
-    // * the route menu is opened
-    // * then the menu is closed again with the back button w/o selecting a route menu item
-    // * then the back button is pressed again (while the route page is still open)
-    //
-    // apparently for this scenario the stackView doesn't have focus but rather
-    // the main application window. Therefore we've to handle the back event
-    // here and decide on the stackView.depth if we close the application
-    // or rather use stackView.pop().
-    //
-    // solution from
-    // see https://stackoverflow.com/questions/25968661/android-back-button-press-doesnt-trigger-keys-onreleased-qml
-    //
+    // Android asks to close the window, for instance from the task switcher.
+    // The app closes only through quitApp(); Back never closes the window.
     onClosing: (close) => {
-        // Use this hack only on the Android platform
-        if (Qt.platform.os !== "android")
+        if (Qt.platform.os !== "android" || view.quitting)
+            return
+        close.accepted = false
+    }
+
+    // Set by quitApp(). QGuiApplication::quit() first closes the window, which
+    // onClosing above would refuse otherwise, and then quit is cancelled.
+    property bool quitting: false
+
+    function quitApp() {
+        quitting = true
+        Qt.quit()
+    }
+
+    // Exit from the "More" page or a second press of Back: in flight, ask first
+    function requestExit() {
+        if (Navigator.flightStatus === Navigator.Flight)
+            exitDialog.open()
+        else
+            quitApp()
+    }
+
+    Connections {
+        target: Global
+        function onExitRequested() { view.requestExit() }
+    }
+
+    // On Android, Back goes to the item with active focus. When neither it nor
+    // the stack view handled it, the platform reports it here.
+    Connections {
+        target: PlatformAdaptor
+        function onBackKeyUnhandled() { view.handleBackKey() }
+    }
+
+    // Time of the last press of Back on a tab, for "press again to exit"
+    property double lastBackOnTab: 0
+
+    // The Android Back key:
+    // - the current page may handle it itself (e.g. to leave a mode);
+    // - on the map and on the pages of the tabs, a first press shows a hint, a
+    //   second one within two seconds exits the app (in flight: asks first);
+    // - on any other page, it goes back one page, e.g. from the aircraft to
+    //   the "More" page.
+    function handleBackKey() {
+        if (stackView.currentPageHandlesBack())
             return
 
-        if (stackView.currentPageHandlesBack()) {
-            close.accepted = false
+        const onTab = (stackView.depth === 1) || (stackView.currentItem === Global.tabPage)
+        if (!onTab) {
+            stackView.pop()
             return
         }
 
-        if(stackView.depth > 1) {
-            close.accepted = false // prevent closing of the app
-            stackView.pop(); // will close the stackView page
+        const now = Date.now()
+        if (now - lastBackOnTab < 2000) {
+            lastBackOnTab = 0
+            requestExit()
+            return
         }
+        lastBackOnTab = now
+        Global.toast.doToast(qsTr("Press Back again to exit"))
     }
 
 }
-

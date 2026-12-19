@@ -25,22 +25,21 @@ import QtQuick.Layouts
 
 import akaflieg_freiburg.enroute
 
-// Tab bar at the bottom of the moving map. The tabs open the pages used most in
-// flight; "More" opens the drawer with everything else. It also keeps the map
+// Tab bar at the bottom of the window. The tabs switch between the map and the
+// pages used most in flight, without animation, and the bar stays in place;
+// "More" lists everything else. It also keeps the content
 // clear of the system navigation bar.
 Rectangle {
     id: tabBar
 
-    // Whether to show the tabs. Without them, the bar only covers the system
-    // navigation bar.
-    property bool showTabs: true
+    // Index of the highlighted tab: the map whenever it is the only page
+    readonly property int currentTab: ((Global.stackView !== null) && (Global.stackView.depth > 1)) ? Global.currentTab : 0
 
     color: Global.chromeColor
-    implicitHeight: (tabBar.showTabs ? row.implicitHeight + 1 : 0) + SafeInsets.bottom
+    implicitHeight: row.implicitHeight + 1 + SafeInsets.bottom
 
-    // Line between the map and the tabs
+    // Line between the content and the tabs
     Rectangle {
-        visible: tabBar.showTabs
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: 1
         color: Global.chromeLineColor
@@ -49,7 +48,6 @@ Rectangle {
     RowLayout {
         id: row
 
-        visible: tabBar.showTabs
         anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 1 }
         anchors.leftMargin: SafeInsets.left
         anchors.rightMargin: SafeInsets.right
@@ -57,11 +55,11 @@ Rectangle {
 
         Repeater {
             model: [
-                {text: qsTr("Map"),     icon: "/icons/material/ic_map.svg",         page: ""},
-                {text: qsTr("Route"),   icon: "/icons/material/ic_directions.svg",  page: "../pages/FlightRouteEditor.qml"},
-                {text: qsTr("Nearby"),  icon: "/icons/material/ic_flight_land.svg", page: "../pages/Nearby.qml"},
-                {text: qsTr("Weather"), icon: "/icons/material/ic_cloud_queue.svg", page: "../pages/Weather.qml"},
-                {text: qsTr("More"),    icon: "/icons/material/ic_more_horiz.svg",  page: "more"}
+                {text: qsTr("Map"),     icon: "/icons/material/ic_map.svg"},
+                {text: qsTr("Route"),   icon: "/icons/material/ic_directions.svg"},
+                {text: qsTr("Nearby"),  icon: "/icons/material/ic_flight_land.svg"},
+                {text: qsTr("Weather"), icon: "/icons/material/ic_cloud_queue.svg"},
+                {text: qsTr("More"),    icon: "/icons/material/ic_more_horiz.svg"}
             ]
 
             delegate: ToolButton {
@@ -70,8 +68,7 @@ Rectangle {
                 required property var modelData
                 required property int index
 
-                // The map is the page that the bar sits on
-                readonly property bool current: tab.index === 0
+                readonly property bool current: tab.index === tabBar.currentTab
 
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1 // equal widths
@@ -88,15 +85,10 @@ Rectangle {
 
                 onClicked: {
                     PlatformAdaptor.vibrateBrief()
-                    const page = tab.modelData.page
-                    if (page === "")
+                    // Nothing to do on the page of the current tab itself
+                    if (tab.current && (Global.stackView.currentItem === Global.tabPage))
                         return
-                    if (page === "more") {
-                        Global.drawer.open()
-                        return
-                    }
-                    Global.stackView.pop()
-                    Global.stackView.push(page)
+                    Global.openTab(tab.index)
                 }
             }
         }

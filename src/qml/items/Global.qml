@@ -34,9 +34,37 @@ Item {
     property ApplicationWindow appWindow
     property Loader dialogLoader
     property DialogLoader textDialogLoader
-    property Drawer drawer
     property StackView stackView
     property Toast toast
+
+    // Emitted to exit the app; main.qml asks first while in flight
+    signal exitRequested()
+
+    // Tab bar at the bottom of the window (MapTabBar in main.qml). The tabs
+    // replace the page above the map without animation. tabPage is the page a
+    // tab opened, currentTab the index of its tab. The bar shows on the map
+    // (unless it shows an approach chart, a page of its own with a back button)
+    // and on the page a tab opened, not on pages opened from there.
+    readonly property var tabPages: ["", "../pages/FlightRouteEditor.qml", "../pages/Nearby.qml",
+        "../pages/Weather.qml", "../pages/MorePage.qml"]
+    property Item tabPage
+    property int currentTab: 0
+    readonly property bool tabBarVisible: (stackView !== null)
+                                          && (((stackView.depth === 1) && !currentVAC.isValid)
+                                              || ((stackView.depth === 2) && (tabPage !== null)
+                                                  && (stackView.currentItem === tabPage)))
+
+    // Switch to the tab with the given index: back to the map, then open the
+    // tab's page on top of it, both without the sliding transition of the
+    // stack view
+    function openTab(index: int) {
+        stackView.pop(null, StackView.Immediate)
+        tabPage = null
+        currentTab = index
+        if (tabPages[index] === "")
+            return
+        tabPage = stackView.push(Qt.resolvedUrl(tabPages[index]), {}, StackView.Immediate)
+    }
 
     // Platform flags. The platform does not change at run time.
     readonly property bool isAndroid: Qt.platform.os === "android"

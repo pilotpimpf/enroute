@@ -363,16 +363,10 @@ JNIEXPORT void JNICALL Java_de_akaflieg_1freiburg_enroute_MobileAdaptor_onBackIn
         {
             return;
         }
-        // Nobody handled Back. Send the task to the background, which is what
-        // Qt 6.12 does in this case.
-        QNativeInterface::QAndroidApplication::runOnAndroidMainThread([]() {
-            auto activity = QNativeInterface::QAndroidApplication::context();
-            if (activity.isValid() && QNativeInterface::QAndroidApplication::isActivityContext())
-            {
-                activity.callMethod<jboolean>("moveTaskToBack", true);
-            }
-            return QVariant();
-        });
+        // No item handled Back, for instance because the focus is on an item
+        // outside the stack of pages. Let the GUI decide; it never sends the
+        // app away at the first press.
+        emit GlobalObject::platformAdaptor()->backKeyUnhandled();
     });
 }
 

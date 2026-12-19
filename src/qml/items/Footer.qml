@@ -25,7 +25,8 @@ import akaflieg_freiburg.enroute
 Pane {
     width: parent.width
     topPadding: font.pixelSize
-    bottomPadding: SafeInsets.bottom+font.pixelSize
+    // Above the tab bar, the tab bar keeps clear of the system navigation bar
+    bottomPadding: (Global.tabBarVisible ? 0 : SafeInsets.bottom) + font.pixelSize
     leftPadding: SafeInsets.left+font.pixelSize
     rightPadding: SafeInsets.right+font.pixelSize
 

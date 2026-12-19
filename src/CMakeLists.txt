@@ -728,6 +728,7 @@ qt_add_qml_module(${PROJECT_NAME}
     qml/pages/Manual.qml
     qml/pages/DataManagerPage.qml
     qml/pages/MapPage.qml
+    qml/pages/MorePage.qml
     qml/pages/Nearby.qml
     qml/pages/ParticipatePage.qml
     qml/pages/Positioning.qml
