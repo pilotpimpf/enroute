@@ -28,6 +28,10 @@ Dialog {
 
     parent: Overlay.overlay
 
+    // Dim the page behind modal dialogs with black. The Material default is a
+    // gray veil, which looks washed out in the dark theme.
+    Overlay.modal: Rectangle { color: Global.dimColor }
+
     // Control that receives active focus when the dialog opens — e.g. a list, so
     // that DecoratedListView's Return/Enter and Home/End navigation work, or a
     // text field. Mirrors the page-level convention read by main.qml. Dialogs

@@ -26,7 +26,7 @@ import akaflieg_freiburg.enroute
 pragma ComponentBehavior: Bound
 
 
-// This is a version of ListView that indicates if more elemenent can be seen through scrolling
+// ListView with keyboard navigation and, on desktop platforms, a focus highlight
 
 ListView {
     id: listView
@@ -34,52 +34,6 @@ ListView {
     // Desktop platforms get a mouse-interactive scroll bar and a focus highlight;
     // touch platforms get a thin, non-interactive scroll indicator.
     readonly property bool isDesktop: Global.isDesktop
-
-    Control { id: fontGlean }
-
-    Label {
-        anchors.left: listView.left
-        anchors.leftMargin: 4*font.pixelSize
-        anchors.right: listView.right
-        anchors.rightMargin: 4*font.pixelSize
-        anchors.top: listView.top
-
-        background: Rectangle {
-            color: Global.pageBackgroundColor
-            opacity: 0.8
-        }
-
-        opacity: listView.atYBeginning ? 0.0 : 1.0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
-
-        font.pixelSize: 0.8*fontGlean.font.pixelSize
-        text: "▲ " + qsTr("more") + " ▲"
-
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignTop
-    }
-
-    Label {
-        anchors.bottom: listView.bottom
-        anchors.left: listView.left
-        anchors.leftMargin: 4*font.pixelSize
-        anchors.right: listView.right
-        anchors.rightMargin: 4*font.pixelSize
-
-        background: Rectangle {
-            color: Global.pageBackgroundColor
-            opacity: 0.8
-        }
-
-        opacity: parent.atYEnd ? 0.0 : 1.0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
-
-        font.pixelSize: 0.8*fontGlean.font.pixelSize
-        text: "▼ " + qsTr("more") + " ▼"
-
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignBottom
-    }
 
     highlight: Rectangle {
         // A ListView draws its highlight behind the delegates. Some delegates

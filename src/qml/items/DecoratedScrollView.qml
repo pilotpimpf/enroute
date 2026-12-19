@@ -23,73 +23,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Material
 
-import akaflieg_freiburg.enroute
 
-
-// This is a version of ListView that indicates if more elemenent can be seen through scrolling.
-// The method "Component.onCompleted" adds two children to the ScrollView. This way,
-// the children are not scrolling, but shown on top of the ScrollView.
+// ScrollView whose content height follows the implicit height of its content
 
 ScrollView {
     id: scrollView
-
-    Component {
-        id: topItem
-
-        Label {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.leftMargin: 4*font.pixelSize
-            anchors.right: parent.right
-            anchors.rightMargin: 4*font.pixelSize
-
-
-            background: Rectangle {
-                color: Global.pageBackgroundColor
-                opacity: 0.8
-            }
-
-            opacity: ((scrollView.contentItem as Flickable).contentY === 0) ? 0.0 : 1.0
-            Behavior on opacity { NumberAnimation { duration: 200 } }
-
-            font.pixelSize: 0.8*scrollView.font.pixelSize
-            text: "▲ " + qsTr("more") + " ▲"
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignTop
-        }
-    }
-
-    Component {
-        id: bottomItem
-
-        Label {
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.leftMargin: 4*font.pixelSize
-            anchors.right: parent.right
-            anchors.rightMargin: 4*font.pixelSize
-
-            background: Rectangle {
-                color: Global.pageBackgroundColor
-                opacity: 0.8
-            }
-
-            opacity: ((scrollView.contentItem as Flickable).contentY >= scrollView.contentHeight-scrollView.height ) ? 0.0 : 1.0
-            Behavior on opacity { NumberAnimation { duration: 200 } }
-
-            font.pixelSize: 0.8*scrollView.font.pixelSize
-            text: "▼ " + qsTr("more") + " ▼"
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignBottom
-        }
-    }
-
-    Component.onCompleted: {
-        topItem.createObject(scrollView)
-        bottomItem.createObject(scrollView)
-    }
 
     // This seems necessary starting from Qt6.6.1
     contentHeight: {

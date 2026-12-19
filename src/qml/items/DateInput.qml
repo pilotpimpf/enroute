@@ -161,6 +161,7 @@ TextField {
         id: calendar
 
         parent: Overlay.overlay
+        Overlay.modal: Rectangle { color: Global.dimColor }
         anchors.centerIn: parent
 
         modal: true

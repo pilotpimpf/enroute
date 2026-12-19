@@ -208,6 +208,7 @@ AppWindow {
         height: parent.height
         width: col.implicitWidth
         Material.roundedScale: Material.NotRounded
+        Overlay.modal: Rectangle { color: Global.dimColor }
         topPadding: 0
         leftPadding: 0
         rightPadding: 0

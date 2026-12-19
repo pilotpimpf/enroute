@@ -74,6 +74,7 @@ Item {
     readonly property color chromeMutedTextColor: "#8a93a3"
     readonly property color chromeAccentColor: "#4da3ff"
     readonly property color toastColor: "#2b3240"
+    readonly property color dimColor: "#a0000000" // behind modal dialogs and the drawer
 
     //
     // GUI Warnings
