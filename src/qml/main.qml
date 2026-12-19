@@ -45,18 +45,12 @@ AppWindow {
         }
     }
 
-    // Android only: the moving map draws under the status bar whenever the
-    // route bar at the top of the map is empty (see RemainingRouteBar). Choose
-    // the status-bar icon color for what lies underneath: dark icons on the
-    // light day-mode map; white icons at night and whenever the dark route bar,
-    // the teal page header, another page or the drawer covers the status-bar
-    // strip. Other platforms keep the fixed dark color scheme set above.
-    readonly property bool darkStatusBarIcons: (Qt.platform.os === "android")
-                                               && !GlobalSettings.nightMode
-                                               && !Global.routeBarHasContent
-                                               && !Global.currentVAC.isValid
-                                               && (stackView.depth === 1)
-                                               && !drawer.visible
+    // Android only: color of the status-bar icons. The status-bar strip is always
+    // covered by something dark: the instrument bar at the top of the moving map
+    // (see InstrumentBar), the teal page header, or the drawer. The icons are
+    // therefore always white, as on the other platforms, which keep the fixed
+    // dark color scheme set above.
+    readonly property bool darkStatusBarIcons: false
 
     // Applied imperatively rather than through a binding: on API < 30, Qt
     // replaces the decor system-UI flags whenever it re-applies the expanded

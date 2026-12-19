@@ -75,12 +75,13 @@ Item {
         anchors.fill: parent
         spacing: 0
 
-        RemainingRouteBar {
-            id: routeBar
+        InstrumentBar {
+            id: instrumentBar
 
             Layout.fillWidth: true
 
-            visible: !Global.currentVAC.isValid
+            // With an approach chart, the page header covers the status bar
+            topInset: Global.currentVAC.isValid ? 0 : SafeInsets.top
         }
 
         SplitView {
@@ -823,12 +824,8 @@ Item {
                 GridLayout {
                     id: gridView
 
+                    // The instrument bar above always covers the status bar
                     anchors.fill: parent
-                    // Keep the overlay clear of the status bar while the route
-                    // bar is collapsed (Android only, see RemainingRouteBar).
-                    // Tracks the bar's height animation; zero whenever the bar
-                    // or the approach-chart header covers the top inset.
-                    anchors.topMargin: routeBar.visible ? Math.max(0, SafeInsets.top - routeBar.height) : 0
 
                     columns: 3
 
@@ -1122,7 +1119,7 @@ Item {
             ColumnLayout {
                 id: cl
 
-                SplitView.minimumHeight: navBar.implicitHeight
+                SplitView.minimumHeight: bottomInset.implicitHeight
 
                 // Kept in Global, because MapPage reloads this item when settings change.
                 // The SplitView handle sets preferredHeight directly, hence the write-back.
@@ -1186,10 +1183,14 @@ Item {
                     }
                 }
 
-                NavBar {
-                    id: navBar
+                // Keeps the map clear of the system navigation bar at the bottom
+                Rectangle {
+                    id: bottomInset
 
                     Layout.fillWidth: true
+                    implicitHeight: SafeInsets.bottom
+
+                    color: instrumentBar.barColor
                 }
             }
         }
