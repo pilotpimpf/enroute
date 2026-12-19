@@ -652,6 +652,7 @@ qt_add_qml_module(${PROJECT_NAME}
     QML_FILES
     qml/main.qml
     qml/dialogs/AddBTDeviceDialog.qml
+    qml/dialogs/AirspaceInfoDialog.qml
     qml/dialogs/CenteringDialog.qml
     qml/dialogs/ConnectionInfoDialog.qml
     qml/dialogs/LongTextDialog.qml

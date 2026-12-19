@@ -185,6 +185,22 @@ GridLayout {
 
         }
 
+        // Tap: short overview of the rules in this kind of airspace
+        TapHandler {
+            onTapped: {
+                PlatformAdaptor.vibrateBrief()
+                const dialog = infoDialogComponent.createObject(gridLYO, {category: gridLYO.airspace.CAT,
+                                                                          airspaceName: gridLYO.airspace.name}) as AirspaceInfoDialog
+                dialog.closed.connect(dialog.destroy)
+                dialog.open()
+            }
+        }
+
+        Component {
+            id: infoDialogComponent
+            AirspaceInfoDialog {}
+        }
+
     }
 
     Label {
