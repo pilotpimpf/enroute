@@ -78,7 +78,7 @@ CenteringDialog {
 
                 horizontalAlignment: Text.AlignHCenter
                 background: Rectangle {
-                    color: "teal"
+                    color: Global.toastColor
                     radius: 5
                 }
                 opacity: 0

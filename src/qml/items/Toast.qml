@@ -41,7 +41,7 @@ Label {
 
     horizontalAlignment: Text.AlignHCenter
     background: Rectangle {
-        color: "teal"
+        color: Global.toastColor
         radius: 5
     }
 

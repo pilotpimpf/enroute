@@ -42,10 +42,10 @@ Rectangle {
 
     // Colors of the bar. It is dark in day and night mode alike, so that the
     // numbers stand out against the map.
-    readonly property color barColor: "#14171c"
-    readonly property color lineColor: "#2a2f37"
-    readonly property color labelColor: "#8a93a3"
-    readonly property color valueColor: "white"
+    readonly property color barColor: Global.chromeColor
+    readonly property color lineColor: Global.chromeLineColor
+    readonly property color labelColor: Global.chromeMutedTextColor
+    readonly property color valueColor: Global.chromeTextColor
     readonly property color routeColor: "#e05ad0"
 
     readonly property real fontSize: dummy.font.pixelSize

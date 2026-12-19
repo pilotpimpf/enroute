@@ -58,6 +58,19 @@ Item {
     property vac defaultVAC
 
     //
+    // Colors of the app's chrome
+    //
+    // Headers, the drawer, the instrument bar and the tab bar are dark slate in
+    // day and night mode alike. Toasts use a lighter slate, so that they stand
+    // out against the dark map and the dark chrome.
+    readonly property color chromeColor: "#1d2129"
+    readonly property color chromeLineColor: "#2a2f37"
+    readonly property color chromeTextColor: "white"
+    readonly property color chromeMutedTextColor: "#8a93a3"
+    readonly property color chromeAccentColor: "#4da3ff"
+    readonly property color toastColor: "#2b3240"
+
+    //
     // GUI Warnings
     //
     property bool warnNOTAMLocation: true

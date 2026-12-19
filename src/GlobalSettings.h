@@ -521,7 +521,7 @@ private:
 
     // Property-backed night mode setting, so that C++ bindings can depend on
     // it. Initialized from m_settings, which is declared above on purpose.
-    QProperty<bool> m_nightMode {m_settings.value(QStringLiteral("Map/nightMode"), false).toBool()};
+    QProperty<bool> m_nightMode {m_settings.value(QStringLiteral("Map/nightMode"), true).toBool()};
 
     QProperty<bool> m_positioningByTrafficDataReceiver;
 };

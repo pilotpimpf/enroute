@@ -27,6 +27,10 @@ import akaflieg_freiburg.enroute
 ApplicationWindow {
 
     Material.theme: GlobalSettings.nightMode ? Material.Dark : Material.Light
-    Material.primary: Material.theme === Material.Dark ? Qt.darker("teal") : "teal"
+    // Dark slate headers and drawer in either theme, matching the instrument bar
+    // above the moving map; blue for controls
+    Material.primary: Global.chromeColor
+    Material.accent: Material.theme === Material.Dark ? "#4da3ff" : "#1f6fd1"
+    Material.background: Material.theme === Material.Dark ? "#181b21" : "white"
 
 }

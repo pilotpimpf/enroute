@@ -254,7 +254,7 @@ AppWindow {
                     font.weight: Font.Medium
 
                     background: Rectangle {
-                        color: "teal"
+                        color: Material.primary
                     }
                 }
 
@@ -262,7 +262,7 @@ AppWindow {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 4
 
-                    color: "teal"
+                    color: Material.primary
                 }
 
                 Label { // Subtitle
@@ -277,7 +277,7 @@ AppWindow {
                     color: "white"
 
                     background: Rectangle {
-                        color: "teal"
+                        color: Material.primary
                     }
                 }
 
@@ -285,7 +285,7 @@ AppWindow {
                     Layout.preferredHeight: 18
                     Layout.fillWidth: true
 
-                    color: "teal"
+                    color: Material.primary
                 }
 
                 ItemDelegate { // Aircraft
