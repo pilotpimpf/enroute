@@ -92,6 +92,7 @@ android {
         minSdkVersion qtMinSdkVersion
         targetSdkVersion qtTargetSdkVersion
         ndk.abiFilters = qtTargetAbiList.split(",")
+        manifestPlaceholders = [appLabel: "Enroute Flight Navigation"]
     }
 
     // Native libraries are stripped by AGP during release packaging. Extract their
@@ -99,6 +100,12 @@ android {
     // Console can symbolicate native crashes. This metadata is not delivered to
     // devices, so it does not affect download or install size.
     buildTypes {
+        // Debug builds get their own application ID and name, so that they can be
+        // installed next to the release from the app stores, which is signed differently.
+        debug {
+            applicationIdSuffix ".dev"
+            manifestPlaceholders = [appLabel: "Enroute DEV"]
+        }
         release {
             ndk {
                 debugSymbolLevel 'FULL'

@@ -49,7 +49,7 @@ ${FLIGHTLOG_ANDROID_PERMISSIONS}
   <application
     android:name="org.qtproject.qt.android.bindings.QtApplication"
     android:hardwareAccelerated="true"
-    android:label="Enroute Flight Navigation"
+    android:label="${appLabel}"
     android:requestLegacyExternalStorage="true"
     android:allowNativeHeapPointerTagging="false"
     android:allowBackup="false"
@@ -60,7 +60,7 @@ ${FLIGHTLOG_ANDROID_PERMISSIONS}
       android:configChanges="orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density"
       android:exported="true"
       android:name="de.akaflieg_freiburg.enroute.MobileAdaptor"
-      android:label="Enroute Flight Navigation"
+      android:label="${appLabel}"
       android:screenOrientation="unspecified"
       android:launchMode="singleInstance"
       android:showWhenLocked="true"
@@ -268,10 +268,12 @@ ${FLIGHTLOG_ANDROID_PERMISSIONS}
          FLIGHTLOG is set, see src/CMakeLists.txt -->
     ${FLIGHTLOG_ANDROID_SERVICE}
 
-    <!-- NOTE: android:authorities must match AUTHORITY in de/akaflieg_freiburg/enroute/IntentLauncher.java -->
+    <!-- NOTE: android:authorities must match the authority in MobileAdaptor.fileToUri(),
+         which is the application ID. That ID differs between debug and release builds
+         (see build.gradle), and two installed apps must not share an authority. -->
     <provider
       android:name="androidx.core.content.FileProvider"
-      android:authorities="de.akaflieg_freiburg.enroute"
+      android:authorities="${applicationId}"
       android:exported="false"
       android:grantUriPermissions="true">
       <meta-data

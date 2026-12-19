@@ -123,11 +123,22 @@ Item {
                         target: null
 
                         property geoCoordinate startCentroid
-                        property real rawBearing: 0
-                        property real startBearing: 0
-                        property bool aboveRotationThreshold: false
                         property real startZoomLevel
                         property point lastCentroidPos
+
+                        // Two fingers never move perfectly parallel, so every pinch also reports
+                        // some rotation. The map only starts to rotate once the fingers have turned
+                        // clearly, and the threshold grows with the zoom already done in this
+                        // gesture: someone who is zooming does not want to rotate.
+                        readonly property real rotationThreshold: 15
+                        readonly property real rotationThresholdPerZoomLevel: 40
+                        // Rotation of the fingers since the gesture started, in the sense of the bearing
+                        property real fingerRotation: 0
+                        property bool rotationUnlocked: false
+                        // Bearing of the map and finger rotation when rotation was unlocked. The map
+                        // turns from there, without jumping by the threshold.
+                        property real unlockBearing: 0
+                        property real unlockFingerRotation: 0
 
                         // Re-anchor the map so that the geo-coordinate captured at the start of the
                         // gesture stays under the finger centroid. When a finger is lifted at the end of
@@ -147,11 +158,12 @@ Item {
                                 // Note: a pinch only zooms/rotates; it does not move where the map is
                                 // centered, so it deliberately does NOT switch off "Follow GPS". Only an
                                 // actual pan (the DragHandler below) does that.
+                                fling.stop()
                                 startCentroid = flightMap.toCoordinate(pinch.centroid.position, false)
                                 lastCentroidPos = pinch.centroid.position
                                 startZoomLevel = flightMap.zoomLevel
-                                rawBearing = flightMap.bearing
-                                startBearing = flightMap.bearing
+                                fingerRotation = 0
+                                rotationUnlocked = false
                                 return
                             }
 
@@ -185,22 +197,30 @@ Item {
                         }
 
                         onRotationChanged: function(delta) {
-                            pinch.rawBearing -= delta
+                            pinch.fingerRotation -= delta
 
-                            if (Global.mapBearingPolicyRect === MFM.UserDefinedBearingUp)
-                            {
-                                // snap to 0° if we're close enough
-                                flightMap.bearing = (Math.abs(pinch.rawBearing) < 5) ? 0 : pinch.rawBearing
-                                // As in onScaleChanged: keep the aircraft centered while following.
-                                if (!Global.followGPS) {
-                                    pinch.anchorToCentroid()
-                                }
-                                return
+                            if (!pinch.rotationUnlocked) {
+                                const zoomDone = Math.abs(Math.log2(pinch.activeScale))
+                                const threshold = pinch.rotationThreshold + pinch.rotationThresholdPerZoomLevel*zoomDone
+                                if (Math.abs(pinch.fingerRotation) < threshold)
+                                    return
+                                // Leave N-up/track-up first, so the `Binding on bearing` deactivates
+                                // and the writes below stick. The binding leaves the current bearing
+                                // in place, so the map starts turning from where it is.
+                                if (Global.mapBearingPolicyRect !== MFM.UserDefinedBearingUp)
+                                    Global.mapBearingPolicy = MFM.UserDefinedBearingUp
+                                pinch.rotationUnlocked = true
+                                pinch.unlockBearing = flightMap.bearing
+                                pinch.unlockFingerRotation = pinch.fingerRotation
                             }
 
-                            if (Math.abs(pinch.rawBearing-pinch.startBearing) > 20)
-                            {
-                                Global.mapBearingPolicy = MFM.UserDefinedBearingUp
+                            const newBearing = pinch.unlockBearing + pinch.fingerRotation - pinch.unlockFingerRotation
+                            // Snap to north if we're close enough, also when coming from 355°
+                            const fromNorth = ((newBearing % 360) + 540) % 360 - 180
+                            flightMap.bearing = (Math.abs(fromNorth) < 5) ? 0 : newBearing
+                            // As in onScaleChanged: keep the aircraft centered while following.
+                            if (!Global.followGPS) {
+                                pinch.anchorToCentroid()
                             }
                         }
                     }
@@ -209,6 +229,7 @@ Item {
                         id: wheelHandler
                         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                         onWheel: function(event) {
+                            fling.stop()
                             const loc = flightMap.toCoordinate(wheelHandler.point.position)
                             // Like the pinch gesture, wheel zoom/rotate does not move the map center,
                             // so it does not switch off "Follow GPS".
@@ -254,6 +275,114 @@ Item {
                         // would make the map jump.
                         property bool afterPinch: false
 
+                        // Finger velocity (pixel per second) at the last move, as Qt estimates it,
+                        // and when that move was handled (ms). Qt's estimate lags behind a finger
+                        // that speeds up towards the end of a swipe, so it is only the fallback
+                        // for too few samples.
+                        property vector2d fingerVelocity: Qt.vector2d(0, 0)
+                        property real lastMoveTime: 0
+
+                        // Recent finger positions (activeTranslation with a time stamp in ms), for
+                        // the fling velocity.
+                        property var samples: []
+
+                        // Only the movement of the last few milliseconds counts towards the fling
+                        // velocity, so that it matches the finger when it is lifted, also when the
+                        // finger speeds up or turns around just before.
+                        readonly property int velocityWindow: 50
+                        // If the finger rested this long before it was lifted, there is no fling.
+                        readonly property int restTimeout: 60
+                        // Speeds (pixel per second) below which no fling starts, and above which
+                        // the fling speed is capped.
+                        readonly property real minFlingSpeed: 150
+                        readonly property real maxFlingSpeed: 6000
+
+                        // Moves the map by (dx, dy) pixels, in the direction of the finger.
+                        // Returns false if the map could not be moved.
+                        function panBy(dx: real, dy: real) : bool {
+                            // Do not use Map.pan(): it takes integer arguments and computes the
+                            // viewport center with integer division. On a viewport of odd height
+                            // that reference point is half a pixel off, so every pan event (even a
+                            // purely horizontal one) shifts the map by half a pixel vertically, and
+                            // fractional deltas are truncated. Move the center through the map's own
+                            // projection instead; this is exact and keeps the point under the
+                            // finger/mouse fixed (issue #397).
+                            const centerPx = flightMap.fromCoordinate(flightMap.center, false)
+                            const newCenter = flightMap.toCoordinate(Qt.point(centerPx.x - dx, centerPx.y - dy), false)
+                            if (!newCenter.isValid)
+                                return false
+                            flightMap.center = newCenter
+                            return true
+                        }
+
+                        function recordSample() {
+                            const now = Date.now()
+                            let s = drag.samples.filter(p => now - p.t <= 2*drag.velocityWindow)
+                            s.push({t: now, x: drag.activeTranslation.x, y: drag.activeTranslation.y})
+                            drag.samples = s
+                            drag.fingerVelocity = drag.centroid.velocity
+                            drag.lastMoveTime = now
+                        }
+
+                        // Finger velocity (pixel per second) from the samples of the last
+                        // velocityWindow milliseconds: the slope of a least-squares line through
+                        // them, which evens out irregular event times. Returns a zero vector if
+                        // there are fewer than three samples or they span less than 10 ms.
+                        function sampleVelocity(s: var) : vector2d {
+                            if (s.length < 3)
+                                return Qt.vector2d(0, 0)
+                            const lastT = s[s.length-1].t
+                            const w = s.filter(p => lastT - p.t <= drag.velocityWindow)
+                            if ((w.length < 3) || (lastT - w[0].t < 10))
+                                return Qt.vector2d(0, 0)
+                            let mt = 0, mx = 0, my = 0
+                            for (const p of w) {
+                                mt += p.t
+                                mx += p.x
+                                my += p.y
+                            }
+                            mt /= w.length
+                            mx /= w.length
+                            my /= w.length
+                            let stt = 0, stx = 0, sty = 0
+                            for (const p of w) {
+                                stt += (p.t - mt)*(p.t - mt)
+                                stx += (p.t - mt)*(p.x - mx)
+                                sty += (p.t - mt)*(p.y - my)
+                            }
+                            // Slope in pixel per millisecond
+                            return Qt.vector2d(1000.0*stx/stt, 1000.0*sty/stt)
+                        }
+
+                        // Starts the fling with the velocity of the finger when it was lifted, if
+                        // it moved fast enough.
+                        function startFling() {
+                            const s = drag.samples
+                            drag.samples = []
+                            if (s.length === 0)
+                                return
+                            if (Date.now() - drag.lastMoveTime > drag.restTimeout)
+                                return
+                            let v = drag.sampleVelocity(s)
+                            if (v.length() === 0)
+                                v = drag.fingerVelocity
+                            let vx = v.x
+                            let vy = v.y
+                            const speed = Math.hypot(vx, vy)
+                            if (speed < drag.minFlingSpeed)
+                                return
+                            if (speed > drag.maxFlingSpeed) {
+                                vx *= drag.maxFlingSpeed/speed
+                                vy *= drag.maxFlingSpeed/speed
+                            }
+                            fling.vx = vx
+                            fling.vy = vy
+                            fling.startTime = drag.lastMoveTime
+                            fling.frameEstimate = 1/60
+                            fling.firstStep = true
+                            fling.start()
+                        }
+
                         onActiveTranslationChanged: function(delta) {
                             // The first step after activation equals the whole translation
                             const firstStep = (delta.x === drag.activeTranslation.x) && (delta.y === drag.activeTranslation.y)
@@ -286,22 +415,109 @@ Item {
                                     panCommitTimer.start()
                                 return
                             }
-                            // Do not use Map.pan(): it takes integer arguments and computes the
-                            // viewport center with integer division. On a viewport of odd height
-                            // that reference point is half a pixel off, so every pan event (even a
-                            // purely horizontal one) shifts the map by half a pixel vertically, and
-                            // fractional deltas are truncated. Move the center through the map's own
-                            // projection instead; this is exact and keeps the point under the
-                            // finger/mouse fixed (issue #397).
-                            const centerPx = flightMap.fromCoordinate(flightMap.center, false)
-                            const newCenter = flightMap.toCoordinate(Qt.point(centerPx.x - delta.x, centerPx.y - delta.y), false)
-                            if (newCenter.isValid)
-                                flightMap.center = newCenter
+                            if (drag.panBy(delta.x, delta.y))
+                                drag.recordSample()
                         }
 
                         onActiveChanged: {
-                            if (!active)
-                                panCommitTimer.stop()
+                            if (active) {
+                                fling.stop()
+                                drag.samples = []
+                                return
+                            }
+                            panCommitTimer.stop()
+                            // No fling while the map follows the aircraft, or while the other
+                            // fingers of a pinch are still down.
+                            if (Global.followGPS || pinch.active) {
+                                drag.samples = []
+                                return
+                            }
+                            drag.startFling()
+                        }
+                    }
+
+                    // Keeps the map moving after a quick swipe, slowing down smoothly, as in
+                    // other map apps.
+                    FrameAnimation {
+                        id: fling
+
+                        // Velocity in pixel per second
+                        property real vx: 0
+                        property real vy: 0
+
+                        // Time after which the speed has dropped to 1/e (about 37%). Larger values
+                        // make the map glide further.
+                        readonly property real timeConstant: 0.35
+                        // Constant deceleration (pixel per second²) on top of the exponential one,
+                        // like friction. Without it, the map would creep along for about a second
+                        // at the end, moving less than a pixel per frame. The map is drawn at
+                        // whole pixels (its labels in particular), so it would then advance by a
+                        // pixel only every second or third frame, which looks like a low frame
+                        // rate. With it, the map comes to a smooth but quick stop. It hardly
+                        // matters at high speed, where the exponential deceleration is far larger.
+                        readonly property real friction: 500
+                        // Speed (pixel per second) at which the fling stops
+                        readonly property real stopSpeed: 15
+
+                        // When the finger last moved (ms), and whether the next frame is the first
+                        // one of the fling
+                        property real startTime: 0
+                        property bool firstStep: false
+                        // Smoothed frame time in seconds. The raw frameTime jitters (on Android,
+                        // 11 ms and 22 ms in turn while the display shows a frame every 16.7 ms),
+                        // which would make the steps uneven and the map judder. FrameAnimation's
+                        // own smoothFrameTime is no help: it starts at zero and takes about 20
+                        // frames to settle, so the map would slow down to a crawl when the finger
+                        // is lifted and then speed up again. This one starts at a typical value.
+                        property real frameEstimate: 1/60
+
+                        onTriggered: {
+                            let dt
+                            if (fling.firstStep) {
+                                // The first frame comes a while after the last finger move (some
+                                // 30 ms). Make up for that time, so the map does not stand still
+                                // in between.
+                                fling.firstStep = false
+                                dt = (Date.now() - fling.startTime)/1000.0
+                            } else {
+                                const ft = Math.max(1/240, Math.min(fling.frameTime, 1/20))
+                                fling.frameEstimate = 0.8*fling.frameEstimate + 0.2*ft
+                                dt = fling.frameEstimate
+                            }
+                            // Bound the step, so that a stalled frame does not make the map jump
+                            dt = Math.max(1/240, Math.min(dt, 1/20))
+                            if (!drag.panBy(fling.vx*dt, fling.vy*dt)) {
+                                fling.stop()
+                                return
+                            }
+                            const speed = Math.hypot(fling.vx, fling.vy)
+                            const newSpeed = speed*Math.exp(-dt/fling.timeConstant) - fling.friction*dt
+                            if (newSpeed < fling.stopSpeed) {
+                                fling.stop()
+                                return
+                            }
+                            fling.vx *= newSpeed/speed
+                            fling.vy *= newSpeed/speed
+                        }
+                    }
+
+                    // Touching the map stops a running fling at once, even before the touch
+                    // becomes a drag, a pinch or a tap.
+                    PointHandler {
+                        onActiveChanged: {
+                            if (active)
+                                fling.stop()
+                        }
+                    }
+
+                    Connections {
+                        target: Global
+
+                        // The map is centered on the aircraft again: the fling must not fight
+                        // the center binding.
+                        function onFollowGPSChanged() {
+                            if (Global.followGPS)
+                                fling.stop()
                         }
                     }
 

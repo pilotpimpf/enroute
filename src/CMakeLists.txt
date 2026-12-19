@@ -372,6 +372,10 @@ if(ANDROID)
     file(COPY ${CMAKE_SOURCE_DIR}/src/android DESTINATION .)
 
     # Configure files
+    # The manifest contains Gradle placeholders, filled in per build type (see
+    # android/build.gradle). Make configure_file() write them out unchanged.
+    set(applicationId "\${applicationId}")
+    set(appLabel "\${appLabel}")
     configure_file(AndroidManifest.xml.in android/AndroidManifest.xml)
     configure_file(${CMAKE_SOURCE_DIR}/3rdParty/material-design-icons/action/drawable-hdpi/ic_info_black_24dp.png ${CMAKE_CURRENT_BINARY_DIR}/android/res/drawable/ic_info.png COPYONLY)
     configure_file(${CMAKE_SOURCE_DIR}/3rdParty/material-design-icons/file/drawable-hdpi/ic_file_download_black_24dp.png ${CMAKE_CURRENT_BINARY_DIR}/android/res/drawable/ic_file_download.png COPYONLY)

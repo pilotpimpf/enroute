@@ -65,8 +65,6 @@ public class MobileAdaptor extends de.akaflieg_freiburg.enroute.ShareActivity {
   private static BroadcastReceiver m_wifiStateChangeReceiver;
   private OnBackInvokedCallback m_backInvokedCallback;
 
-  // reference Authority as defined in AndroidManifest.xml
-  private static String AUTHORITY = "de.akaflieg_freiburg.enroute";
   private static String TAG = "IntentLauncher";
 
   private static final int PICK_FILE_REQUEST = 1;
@@ -720,7 +718,8 @@ public class MobileAdaptor extends de.akaflieg_freiburg.enroute.ShareActivity {
     // Uri uri = Uri.fromFile(imageFileToShare);
     Uri uri;
     try {
-      return FileProvider.getUriForFile(m_instance, AUTHORITY, fileToShare);
+      // The authority of the FileProvider is the application ID, see AndroidManifest.xml
+      return FileProvider.getUriForFile(m_instance, m_instance.getPackageName(), fileToShare);
     } catch (IllegalArgumentException e) {
       Log.d(TAG, "error" + e.getMessage());
       return null;
