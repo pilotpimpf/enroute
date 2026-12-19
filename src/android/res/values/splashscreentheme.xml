@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <!-- Dark start screen, like the app (Android 12 and later: values-v31) -->
   <style name="SplashScreenTheme">
     <item name="android:windowBackground">@drawable/splash</item>
   </style>

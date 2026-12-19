@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Android 12 and later show their own splash screen with the app icon,
+       on the color windowSplashScreenBackground -->
+  <style name="SplashScreenTheme">
+    <item name="android:windowBackground">@drawable/splash</item>
+    <item name="android:windowSplashScreenBackground">#181b21</item>
+  </style>
+</resources>
