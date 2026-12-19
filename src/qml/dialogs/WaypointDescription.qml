@@ -519,25 +519,6 @@ CenteringDialog {
         }
 
         Button {
-            text: qsTr("Route")
-            Material.background: Global.chromeAccentColor
-            Material.foreground: "white"
-
-            onClicked: {
-                PlatformAdaptor.vibrateBrief()
-                addMenu.open()
-            }
-
-            RouteMenu {
-                id: addMenu
-
-                waypoint: waypointDescriptionDialog.waypoint
-
-                onRouteChanged: waypointDescriptionDialog.close()
-            }
-        }
-
-        Button {
             text: qsTr("Library")
             enabled: waypointDescriptionDialog.waypoint.category === "WP" //TODO: Warum kann ich keine nearby waypoints speichern?
             flat: true
@@ -604,6 +585,26 @@ CenteringDialog {
                     }
                 }
 
+            }
+        }
+
+        // Last, so that it is at the right edge: the main action
+        Button {
+            text: qsTr("Route")
+            Material.background: Global.chromeAccentColor
+            Material.foreground: "white"
+
+            onClicked: {
+                PlatformAdaptor.vibrateBrief()
+                addMenu.open()
+            }
+
+            RouteMenu {
+                id: addMenu
+
+                waypoint: waypointDescriptionDialog.waypoint
+
+                onRouteChanged: waypointDescriptionDialog.close()
             }
         }
 
