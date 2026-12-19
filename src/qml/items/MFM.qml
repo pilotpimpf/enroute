@@ -832,6 +832,10 @@ Item {
                     // Column 1: Main Menu / Vertical Scale / ...
                     ColumnLayout {
                         Layout.fillHeight: true
+                        spacing: 6
+                        // The same gap to the edges of the map as between the buttons
+                        Layout.topMargin: 6
+                        Layout.bottomMargin: 6
                         Layout.leftMargin: SafeInsets.left
 
                         Control {
@@ -840,7 +844,7 @@ Item {
                             Layout.preferredWidth: 26
 
                             Pane {
-                                Material.elevation: 1
+                                Material.elevation: 0
                                 anchors {
                                     fill: parent
                                     bottomMargin: northButton.bottomInset
@@ -848,7 +852,8 @@ Item {
                                 }
 
                                 // Dark like the map buttons, readable on light and dark maps
-                                Material.background: Global.chromeTranslucentColor
+                                Material.background: Global.chromeScaleColor
+                                Material.roundedScale: Material.SmallScale
                                 visible: (!Global.currentVAC.isValid) && !horizontalScale.visible
 
                                 contentItem: Scale {
@@ -947,9 +952,10 @@ Item {
                         Pane {
                             id: horizontalScale
 
-                            Material.elevation: 1
-                            Material.background: Global.chromeTranslucentColor
-                            Layout.bottomMargin: 14
+                            Material.elevation: 0
+                            Material.background: Global.chromeScaleColor
+                            Material.roundedScale: Material.SmallScale
+                            Layout.bottomMargin: 6
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             Layout.preferredHeight: 24
@@ -972,6 +978,10 @@ Item {
                     ColumnLayout {
                         Layout.fillHeight: true
                         Layout.rightMargin: SafeInsets.right
+                        spacing: 6
+                        // The same gap to the edges of the map as between the buttons
+                        Layout.topMargin: 6
+                        Layout.bottomMargin: 6
 
                         MapButton {
                             id: northButton

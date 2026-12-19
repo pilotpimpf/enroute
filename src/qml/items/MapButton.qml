@@ -26,8 +26,14 @@ import akaflieg_freiburg.enroute
 // Button on the moving map: a dark, slightly see-through square with rounded
 // corners, like the instrument bar and the tab bar
 RoundButton {
-    height: 4*font.pixelSize
-    width: 4*font.pixelSize
+    // A square of 2.4em. Layouts size their items by the implicit size, so
+    // that is what is set here. Only the side insets of the Material style
+    // remain: buttons in a column sit close together, the column sets the gap.
+    topInset: 0
+    bottomInset: 0
+    padding: 0
+    implicitHeight: 2.4*font.pixelSize
+    implicitWidth: 2.4*font.pixelSize + leftInset + rightInset
 
     radius: 0.6*font.pixelSize
 

@@ -69,6 +69,7 @@ Item {
     // out against the dark map and the dark chrome.
     readonly property color chromeColor: "#1d2129"
     readonly property color chromeTranslucentColor: "#e61d2129" // chromeColor at 90% opacity, for buttons on the map
+    readonly property color chromeScaleColor: "#991d2129" // chromeColor at 60% opacity, for the map scales
     readonly property color chromeLineColor: "#2a2f37"
     readonly property color chromeTextColor: "white"
     readonly property color chromeMutedTextColor: "#8a93a3"
