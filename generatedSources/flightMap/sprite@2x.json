@@ -112,59 +112,59 @@
         "y": 120
     },
     "NOTAM": {
-        "height": 30,
+        "height": 36,
         "pixelRatio": 2,
-        "width": 30,
-        "x": 60,
+        "width": 36,
+        "x": 72,
         "y": 170
     },
     "NOTAM-OBST": {
-        "height": 30,
+        "height": 36,
         "pixelRatio": 2,
-        "width": 30,
+        "width": 36,
         "x": 196,
         "y": 120
     },
     "NOTAM-PJE": {
-        "height": 30,
+        "height": 36,
         "pixelRatio": 2,
-        "width": 30,
-        "x": 226,
+        "width": 36,
+        "x": 232,
         "y": 120
     },
     "NOTAM-RA": {
-        "height": 30,
+        "height": 36,
         "pixelRatio": 2,
-        "width": 30,
+        "width": 36,
         "x": 0,
         "y": 170
     },
     "NOTAM-UAS": {
-        "height": 30,
+        "height": 36,
         "pixelRatio": 2,
-        "width": 30,
-        "x": 30,
+        "width": 36,
+        "x": 36,
         "y": 170
     },
     "RP": {
         "height": 50,
         "pixelRatio": 2,
         "width": 50,
-        "x": 90,
+        "x": 108,
         "y": 170
     },
     "VOR": {
         "height": 39,
         "pixelRatio": 2,
         "width": 44,
-        "x": 184,
+        "x": 202,
         "y": 170
     },
     "VOR-DME": {
         "height": 39,
         "pixelRatio": 2,
         "width": 44,
-        "x": 140,
+        "x": 158,
         "y": 170
     },
     "VORTAC": {

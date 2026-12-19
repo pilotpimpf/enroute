@@ -1,39 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg
-   width="18"
-   height="18"
-   viewBox="0 0 18 18"
-   version="1.1"
-   id="svg1">
-  <defs id="defs1" />
-  <path
-     d="M0 0h18v18H0z"
-     fill="none"
-     id="path1" />
-  <!-- white outline for all parts -->
-  <g style="stroke:#ffffff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none">
-    <!-- diagonal arms -->
-    <line x1="3" y1="3" x2="15" y2="15" />
-    <line x1="15" y1="3" x2="3" y2="15" />
-    <!-- center body -->
-    <rect x="7" y="7" width="4" height="4" rx="1" style="fill:#ffffff" />
-    <!-- motor circles -->
-    <circle cx="3" cy="3" r="2.5" style="fill:#ffffff" />
-    <circle cx="15" cy="3" r="2.5" style="fill:#ffffff" />
-    <circle cx="3" cy="15" r="2.5" style="fill:#ffffff" />
-    <circle cx="15" cy="15" r="2.5" style="fill:#ffffff" />
-  </g>
-  <!-- red fill layer -->
-  <g style="stroke:none;fill:#ff0000">
-    <!-- diagonal arms -->
-    <line x1="3" y1="3" x2="15" y2="15" style="stroke:#ff0000;stroke-width:1.5" />
-    <line x1="15" y1="3" x2="3" y2="15" style="stroke:#ff0000;stroke-width:1.5" />
-    <!-- center body -->
-    <rect x="7" y="7" width="4" height="4" rx="1" />
-    <!-- motor circles (rotors) -->
-    <circle cx="3" cy="3" r="2.5" />
-    <circle cx="15" cy="3" r="2.5" />
-    <circle cx="3" cy="15" r="2.5" />
-    <circle cx="15" cy="15" r="2.5" />
-  </g>
+<svg width="18" height="18" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <!-- NOTAM marker on the moving map: red round badge with a white rim and a white pictogram -->
+  <circle cx="9" cy="9" r="8" style="fill:#c62828;stroke:#ffffff;stroke-width:1.4" />
+  <!-- drone: unmanned aircraft systems -->
+  <path d="M6 6 L12 12 M12 6 L6 12" style="fill:none;stroke:#ffffff;stroke-width:1.2;stroke-linecap:round" />
+  <circle cx="5.8" cy="5.8" r="1.7" style="fill:#ffffff" />
+  <circle cx="12.2" cy="5.8" r="1.7" style="fill:#ffffff" />
+  <circle cx="5.8" cy="12.2" r="1.7" style="fill:#ffffff" />
+  <circle cx="12.2" cy="12.2" r="1.7" style="fill:#ffffff" />
+  <rect x="7.6" y="7.6" width="2.8" height="2.8" rx="0.7" style="fill:#ffffff" />
 </svg>

@@ -1,23 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg
-   width="18"
-   height="18"
-   viewBox="0 0 18 18"
-   version="1.1"
-   id="svg1">
-  <defs id="defs1" />
-  <path
-     d="M0 0h18v18H0z"
-     fill="none"
-     id="path1" />
-  <!-- white outline -->
-  <path
-     d="M9 1 L13 17 L5 17 Z"
-     id="path2"
-     style="stroke:#ffffff;stroke-width:3;stroke-linejoin:round;fill:#ffffff" />
-  <!-- red tower -->
-  <path
-     d="M9 1 L13 17 L5 17 Z"
-     id="path3"
-     style="stroke:#ff0000;stroke-width:0.5;stroke-linejoin:round;fill:#ff0000" />
+<svg width="18" height="18" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <!-- NOTAM marker on the moving map: red round badge with a white rim and a white pictogram -->
+  <circle cx="9" cy="9" r="8" style="fill:#c62828;stroke:#ffffff;stroke-width:1.4" />
+  <!-- tower: obstacle -->
+  <path d="M9 3.8 L11.8 13.6 L6.2 13.6 Z" style="fill:#ffffff;stroke:#ffffff;stroke-width:0.6;stroke-linejoin:round" />
 </svg>
