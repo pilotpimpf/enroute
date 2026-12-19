@@ -83,6 +83,53 @@ CenteringDialog {
     standardButtons: Dialog.Close
     focus: true
 
+    // Shown as a bottom sheet rather than centered: a card at the bottom of the
+    // screen, at most 65% of its height, so that the map above stays visible.
+    // It slides up when it opens. Its background reaches down under the system
+    // navigation bar.
+    avHeight: 0.65*(parent.height - SafeInsets.top) - SafeInsets.bottom
+    width: Math.min(parent.width - SafeInsets.left - SafeInsets.right, 40*font.pixelSize)
+    x: SafeInsets.left + (parent.width - SafeInsets.left - SafeInsets.right - width)/2.0
+    y: parent.height - height - SafeInsets.bottom
+    bottomInset: -SafeInsets.bottom
+
+    Overlay.modal: Rectangle { color: "#40000000" }
+
+    background: Rectangle {
+        color: waypointDescriptionDialog.Material.dialogColor
+        topLeftRadius: waypointDescriptionDialog.font.pixelSize
+        topRightRadius: waypointDescriptionDialog.font.pixelSize
+
+        // Grab handle, as on other bottom sheets
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 0.4*waypointDescriptionDialog.font.pixelSize
+            width: 2.5*waypointDescriptionDialog.font.pixelSize
+            height: 4
+            radius: 2
+            color: Global.chromeMutedTextColor
+        }
+    }
+
+    enter: Transition {
+        NumberAnimation {
+            property: "y"
+            from: waypointDescriptionDialog.parent.height
+            to: waypointDescriptionDialog.parent.height - waypointDescriptionDialog.height - SafeInsets.bottom
+            duration: 200
+            easing.type: Easing.OutCubic
+        }
+    }
+    exit: Transition {
+        NumberAnimation {
+            property: "y"
+            to: waypointDescriptionDialog.parent.height
+            duration: 150
+            easing.type: Easing.InCubic
+        }
+    }
+
     title: {
         if (waypoint.ICAOCode === "")
             return waypoint.extendedName
