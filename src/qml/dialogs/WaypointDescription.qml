@@ -87,11 +87,128 @@ CenteringDialog {
     // screen, at most 65% of its height, so that the map above stays visible.
     // It slides up when it opens. Its background reaches down under the system
     // navigation bar.
-    avHeight: 0.65*(parent.height - SafeInsets.top) - SafeInsets.bottom
+    // Dragging the header up expands the sheet to nearly the full screen;
+    // dragging it down collapses it again, or closes it.
+    property bool expanded: false
+    onAboutToShow: expanded = false
+
+    avHeight: (expanded ? parent.height - SafeInsets.top - 2*font.pixelSize
+                        : 0.65*(parent.height - SafeInsets.top)) - SafeInsets.bottom
     width: Math.min(parent.width - SafeInsets.left - SafeInsets.right, 40*font.pixelSize)
     x: SafeInsets.left + (parent.width - SafeInsets.left - SafeInsets.right - width)/2.0
-    y: parent.height - height - SafeInsets.bottom
+    // The transitions animate slideOffset, not y: animating y would replace this
+    // binding, and the sheet would no longer follow its height when its content
+    // grows after opening.
+    property real slideOffset: 0
+    y: parent.height - height - SafeInsets.bottom + slideOffset
     bottomInset: -SafeInsets.bottom
+
+    leftPadding: 1.2*font.pixelSize
+    rightPadding: 1.2*font.pixelSize
+    topPadding: 0.6*font.pixelSize
+    bottomPadding: 0
+
+    // Header: identifier large, name below it, then distance and course
+    header: Control {
+        topPadding: 1.4*waypointDescriptionDialog.font.pixelSize
+        leftPadding: waypointDescriptionDialog.leftPadding
+        rightPadding: waypointDescriptionDialog.rightPadding
+        bottomPadding: 0.6*waypointDescriptionDialog.font.pixelSize
+
+        contentItem: ColumnLayout {
+            spacing: 0.2*waypointDescriptionDialog.font.pixelSize
+
+            Label {
+                Layout.fillWidth: true
+                text: waypointDescriptionDialog.waypoint.ICAOCode !== ""
+                      ? waypointDescriptionDialog.waypoint.ICAOCode
+                      : waypointDescriptionDialog.waypoint.extendedName
+                font.pixelSize: 1.6*waypointDescriptionDialog.font.pixelSize
+                font.weight: Font.Bold
+                elide: Text.ElideRight
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: waypointDescriptionDialog.waypoint.ICAOCode !== ""
+                text: waypointDescriptionDialog.waypoint.extendedName
+                color: Global.chromeMutedTextColor
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+            }
+            Label {
+                Layout.fillWidth: true
+                Layout.topMargin: 0.3*waypointDescriptionDialog.font.pixelSize
+                text: Navigator.aircraft.describeWay(PositionProvider.positionInfo.coordinate(),
+                                                     waypointDescriptionDialog.waypoint.coordinate)
+                visible: text !== ""
+                color: Global.chromeAccentColor
+                font.weight: Font.Medium
+                font.features: { "tnum": 1 }
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        // Vertical drags on the header: up expands, down collapses or closes.
+        // While dragging down, the sheet follows the finger.
+        DragHandler {
+            id: sheetDrag
+
+            property real lastDy: 0
+
+            target: null
+            xAxis.enabled: false
+
+            onActiveTranslationChanged: {
+                if (!active)
+                    return
+                lastDy = activeTranslation.y
+                waypointDescriptionDialog.slideOffset = Math.max(0, lastDy)
+            }
+            onActiveChanged: {
+                if (active) {
+                    lastDy = 0
+                    return
+                }
+                const threshold = 2*waypointDescriptionDialog.font.pixelSize
+                if (lastDy < -threshold) {
+                    PlatformAdaptor.vibrateBrief()
+                    waypointDescriptionDialog.expanded = true
+                } else if (lastDy > threshold && waypointDescriptionDialog.expanded) {
+                    PlatformAdaptor.vibrateBrief()
+                    waypointDescriptionDialog.expanded = false
+                } else if (lastDy > threshold) {
+                    waypointDescriptionDialog.close()
+                    return
+                }
+                snapBack.start()
+            }
+        }
+
+        NumberAnimation {
+            id: snapBack
+            target: waypointDescriptionDialog
+            property: "slideOffset"
+            to: 0
+            duration: 150
+            easing.type: Easing.OutCubic
+        }
+
+        // Tapping the header toggles between the two heights
+        TapHandler {
+            onTapped: {
+                PlatformAdaptor.vibrateBrief()
+                waypointDescriptionDialog.expanded = !waypointDescriptionDialog.expanded
+            }
+        }
+
+        // Line below the header
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: 1
+            color: Global.chromeLineColor
+        }
+    }
 
     Overlay.modal: Rectangle { color: "#40000000" }
 
@@ -114,16 +231,16 @@ CenteringDialog {
 
     enter: Transition {
         NumberAnimation {
-            property: "y"
+            property: "slideOffset"
             from: waypointDescriptionDialog.parent.height
-            to: waypointDescriptionDialog.parent.height - waypointDescriptionDialog.height - SafeInsets.bottom
+            to: 0
             duration: 200
             easing.type: Easing.OutCubic
         }
     }
     exit: Transition {
         NumberAnimation {
-            property: "y"
+            property: "slideOffset"
             to: waypointDescriptionDialog.parent.height
             duration: 150
             easing.type: Easing.InCubic
@@ -173,6 +290,7 @@ CenteringDialog {
                 border.color: Global.airspaceNeutral
                 color: obs.metar.flightCategoryColor
                 opacity: 0.2
+                radius: 0.4*waypointDescriptionDialog.font.pixelSize
             }
         }
     }
@@ -226,6 +344,7 @@ CenteringDialog {
                 border.color: Global.airspaceNeutral
                 color: "yellow"
                 opacity: 0.2
+                radius: 0.4*waypointDescriptionDialog.font.pixelSize
             }
 
         }
@@ -244,10 +363,13 @@ CenteringDialog {
 
             Label {
                 text: rowLYO.text.substring(0,4)
-                Layout.preferredWidth: font.pixelSize*3
+                Layout.preferredWidth: waypointDescriptionDialog.font.pixelSize*3.5
                 Layout.alignment: Qt.AlignTop
-                font.bold: true
-
+                Layout.topMargin: 0.15*waypointDescriptionDialog.font.pixelSize
+                font.pixelSize: 0.85*waypointDescriptionDialog.font.pixelSize
+                font.weight: Font.DemiBold
+                font.letterSpacing: 0.5
+                color: Global.chromeMutedTextColor
             }
             Label {
                 Layout.fillWidth: true
@@ -337,22 +459,17 @@ CenteringDialog {
         }
     }
 
-    ColumnLayout {
+    Item {
         anchors.fill: parent
 
-        Label { // Second header line with distance and QUJ
-            text: Navigator.aircraft.describeWay(PositionProvider.positionInfo.coordinate(), waypointDescriptionDialog.waypoint.coordinate)
-            visible: (text !== "")
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignRight
-            wrapMode: Text.WordWrap
-        }
+        // The dialog sizes itself from the implicit size of its content
+        implicitHeight: co.implicitHeight
+        implicitWidth: co.implicitWidth
 
         DecoratedScrollView {
             id: sv
 
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            anchors.fill: parent
 
             contentHeight: co.height
             contentWidth: availableWidth // Disable horizontal scrolling
@@ -362,9 +479,22 @@ CenteringDialog {
             ColumnLayout {
                 id: co
                 width: parent.width
+                spacing: 0.5*waypointDescriptionDialog.font.pixelSize
             }
 
         } // DecoratedScrollView
+
+        // Fades the content out at the bottom while there is more to scroll
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: 2*waypointDescriptionDialog.font.pixelSize
+            opacity: ((sv.contentItem as Flickable).contentY < sv.contentHeight - sv.height - 1) ? 1.0 : 0.0
+            Behavior on opacity { NumberAnimation { duration: 200 } }
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 1.0; color: waypointDescriptionDialog.Material.dialogColor }
+            }
+        }
 
         Keys.onBackPressed: (event) => {
             event.accepted = true;
@@ -374,10 +504,24 @@ CenteringDialog {
 
 
     footer: DialogButtonBox {
+        leftPadding: waypointDescriptionDialog.leftPadding
+        rightPadding: waypointDescriptionDialog.rightPadding
+        topPadding: 0.5*waypointDescriptionDialog.font.pixelSize
+        bottomPadding: 0.5*waypointDescriptionDialog.font.pixelSize
+
+        background: Rectangle {
+            color: "transparent"
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; top: parent.top }
+                height: 1
+                color: Global.chromeLineColor
+            }
+        }
 
         Button {
             text: qsTr("Route")
-            flat: true
+            Material.background: Global.chromeAccentColor
+            Material.foreground: "white"
 
             onClicked: {
                 PlatformAdaptor.vibrateBrief()
