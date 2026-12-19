@@ -81,19 +81,17 @@ Map {
     // almost no luminance), so their opacity is raised at night.
     readonly property real   airspaceBandOpacity: GlobalSettings.darkMap ? 0.35 : 0.2
 
-    // The bands along the borders of airspaces A-D, NRA and danger zones,
+    // The bands along the borders of airspaces A-D, NRA and danger zones are
     // centered on the border line. An offset to the inside made the band stick
-    // out beyond the corner where a border turns sharply. On the
-    // base map, they are opaque, in the color that the semi-transparent band
-    // would have over the map background (index: GlobalSettings.mapStyle).
-    // Semi-transparent bands add up where they overlap, at the corners of an
-    // airspace and where airspaces meet, which shows as darker blotches. Over a
-    // raster chart, whose colors are unknown, they stay semi-transparent.
-    readonly property bool   bandsOpaque: !flightMap.rasterActive
-    readonly property real   bandOpacity: flightMap.bandsOpaque ? 1.0 : flightMap.airspaceBandOpacity
-    readonly property string bandBlue:  flightMap.bandsOpaque ? ["#abafe1", "#959bcb", "#27374a"][GlobalSettings.mapStyle] : Global.mapAirspaceBlue
-    readonly property string bandGreen: flightMap.bandsOpaque ? ["#abcfa1", "#95bb8c", "#2a4331"][GlobalSettings.mapStyle] : Global.mapAirspaceGreen
-    readonly property string bandRed:   flightMap.bandsOpaque ? ["#ebafa1", "#d49b8c", "#4f2b2a"][GlobalSettings.mapStyle] : Global.mapAirspaceRed
+    // out beyond the corner where a border turns sharply. On the base map they
+    // are opaque layers at the bottom of the base style (see
+    // GeoMapProvider::styleFileURL), so that they do not add up where they
+    // overlap; this file only sets their filters. Over a raster chart they are
+    // the semi-transparent layers below.
+    readonly property real   bandOpacity: flightMap.airspaceBandOpacity
+    readonly property string bandBlue:  Global.mapAirspaceBlue
+    readonly property string bandGreen: Global.mapAirspaceGreen
+    readonly property string bandRed:   Global.mapAirspaceRed
     readonly property real   airspaceFillOpacity: GlobalSettings.darkMap ? 0.30 : 0.2
     readonly property real   glidingFillOpacity:  GlobalSettings.darkMap ? 0.18 : 0.1
 
@@ -236,6 +234,20 @@ Map {
 
         // Map layers, sorted according to importance, from low to high
 
+        // Filters of the bands in the base style
+        FilterParameter {
+            styleId: "bandsABCD"
+            expression: abcds.filter
+        }
+        FilterParameter {
+            styleId: "bandsNRA"
+            expression: nra.filter
+        }
+        FilterParameter {
+            styleId: "bandsDanger"
+            expression: dangerZones.filter
+        }
+
         LayerParameter {
             id: abcds
             styleId: "ABCDs"
@@ -243,9 +255,11 @@ Map {
             property string source: "aviation-data"
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["any", ["==", ["get", "CAT"], "A"], ["==", ["get", "CAT"], "B"], ["==", ["get", "CAT"], "C"], ["==", ["get", "CAT"], "D"]]]
 
-            // Round joins, so that corners are clean
+            // Round joins, so that corners are clean. Only over a raster chart:
+            // on the base map, the bands are part of the base style.
             layout: {
-                "line-join": "round"
+                "line-join": "round",
+                "visibility": flightMap.rasterActive ? "visible" : "none"
             }
 
             paint: {
@@ -262,9 +276,11 @@ Map {
             property string source: "aviation-data"
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["==", ["get", "CAT"], "NRA"]]
 
-            // Round joins, so that corners are clean
+            // Round joins, so that corners are clean. Only over a raster chart:
+            // on the base map, the bands are part of the base style.
             layout: {
-                "line-join": "round"
+                "line-join": "round",
+                "visibility": flightMap.rasterActive ? "visible" : "none"
             }
 
             paint: {
@@ -281,9 +297,11 @@ Map {
             property string source: "aviation-data"
             property var filter: ["all", ["==", ["get", "TYP"], "AS"], ["<=", ["coalesce", ["get", "SBO"], 0], flightMap.airspaceAltitudeLimitInFeet], ["any", ["==", ["get", "CAT"], "DNG"], ["==", ["get", "CAT"], "R"], ["==", ["get", "CAT"], "P"]]]
 
-            // Round joins, so that corners are clean
+            // Round joins, so that corners are clean. Only over a raster chart:
+            // on the base map, the bands are part of the base style.
             layout: {
-                "line-join": "round"
+                "line-join": "round",
+                "visibility": flightMap.rasterActive ? "visible" : "none"
             }
 
             paint: {

@@ -259,6 +259,37 @@ QString GeoMaps::GeoMapProvider::styleFileURL()
                 data.replace(R"x("hillshade-exaggeration": 0.9)x", R"x("hillshade-exaggeration": 1.0)x");
                 data.replace(R"x("hillshade-highlight-color": "rgba(255, 255, 240, 0.6)")x", R"x("hillshade-highlight-color": "rgba(255, 255, 240, 0.35)")x");
             }
+
+            // The bands along the borders of airspaces A-D, NRA and danger
+            // zones lie at the bottom of the base map, right above its
+            // background: settlements, forest, relief, water, roads and labels,
+            // which are all semi-transparent or thin, are drawn over them, so
+            // the bands look transparent. They are opaque: MapLibre blends every
+            // feature on its own, so semi-transparent bands would add up where
+            // they overlap. The filters, which depend on the altitude limit,
+            // are set from FlightMap.qml.
+            const auto pos = data.indexOf(R"x("id": "landuse_residential")x");
+            const auto insertAt = (pos < 0) ? -1 : data.lastIndexOf('{', pos);
+            if (insertAt >= 0)
+            {
+                static const char* const blue[] = {"#a3a8e6", "#8b91cc", "#2b3d55"};
+                static const char* const green[] = {"#a3cf98", "#8cb882", "#2d4a35"};
+                static const char* const red[] = {"#eca395", "#d4917f", "#57302e"};
+                const auto style = qBound(0, GlobalObject::globalSettings()->mapStyle(), 2);
+                QByteArray bands;
+                const auto addBand = [&bands](const char* id, const char* color) {
+                    bands += R"x({"id": ")x";
+                    bands += id;
+                    bands += R"x(", "type": "line", "source": "aviation-data", "filter": ["==", ["get", "TYP"], "NONE"], "layout": {"line-join": "round"}, "paint": {"line-color": ")x";
+                    bands += color;
+                    bands += R"x(", "line-width": 10}},)x";
+                    bands += '\n';
+                };
+                addBand("bandsABCD", blue[style]);
+                addBand("bandsNRA", green[style]);
+                addBand("bandsDanger", red[style]);
+                data.insert(insertAt, bands);
+            }
         }
 
         m_styleFile = new QTemporaryFile(m_styleDirectory + u"/style.XXXXXX.json"_s, this);
