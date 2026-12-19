@@ -47,6 +47,10 @@ Rectangle {
     readonly property color labelColor: Global.chromeMutedTextColor
     readonly property color valueColor: Global.chromeTextColor
     readonly property color routeColor: "#e05ad0"
+    // Fields are tiles, a little lighter than the bar, with labels brighter than
+    // the muted text elsewhere, so they read at a glance
+    readonly property color tileColor: "#272d37"
+    readonly property color tileLabelColor: "#b8c0cc"
 
     readonly property real fontSize: dummy.font.pixelSize
 
@@ -180,16 +184,20 @@ Rectangle {
             id: grid
 
             Layout.fillWidth: true
+            Layout.leftMargin: 0.35*bar.fontSize
+            Layout.rightMargin: 0.35*bar.fontSize
+            Layout.topMargin: 0.3*bar.fontSize
+            Layout.bottomMargin: 0.35*bar.fontSize
 
             // One row of six fields where there is room, otherwise two rows of three
             columns: (bar.width > 36*bar.fontSize) ? 6 : 3
-            rowSpacing: 0
-            columnSpacing: 0
+            rowSpacing: 0.3*bar.fontSize
+            columnSpacing: 0.3*bar.fontSize
 
             Repeater {
                 model: bar.fieldList
 
-                delegate: Item {
+                delegate: Rectangle {
                     id: field
 
                     required property string modelData
@@ -197,12 +205,23 @@ Rectangle {
 
                     readonly property var definition: bar.fieldDefinitions[field.modelData]
                     readonly property var parts: bar.splitUnit(bar.fieldText(field.modelData))
-                    readonly property bool lastColumn: (field.index % grid.columns) === grid.columns - 1
-                    readonly property bool lastRow: field.index >= bar.fieldList.length - grid.columns
 
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1 // equal widths
-                    implicitHeight: fieldColumn.implicitHeight + 0.5*bar.fontSize
+                    implicitHeight: fieldColumn.implicitHeight + 0.6*bar.fontSize
+
+                    radius: 0.5*bar.fontSize
+                    color: fieldTap.pressed ? Qt.lighter(bar.tileColor, 1.3) : bar.tileColor
+
+                    // Route fields are marked by a thin magenta line at the top
+                    Rectangle {
+                        visible: field.definition.route
+                        anchors { top: parent.top; horizontalCenter: parent.horizontalCenter }
+                        width: 0.5*parent.width
+                        height: 2
+                        radius: 1
+                        color: bar.routeColor
+                    }
 
                     Column {
                         id: fieldColumn
@@ -213,8 +232,10 @@ Rectangle {
                         Label {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: field.definition.label
-                            color: bar.labelColor
-                            font.pixelSize: 0.75*bar.fontSize
+                            color: bar.tileLabelColor
+                            font.pixelSize: 0.85*bar.fontSize
+                            font.weight: Font.Bold
+                            font.letterSpacing: 1
                         }
                         Row {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -224,8 +245,8 @@ Rectangle {
                                 id: valueLabel
                                 text: field.parts.value
                                 color: field.definition.route ? bar.routeColor : bar.valueColor
-                                font.pixelSize: 1.3*bar.fontSize
-                                font.weight: Font.DemiBold
+                                font.pixelSize: 1.45*bar.fontSize
+                                font.weight: Font.Bold
                                 // Digits of equal width, so that the numbers do not jitter
                                 font.features: { "tnum": 1 }
                             }
@@ -233,26 +254,16 @@ Rectangle {
                                 anchors.baseline: valueLabel.baseline
                                 visible: text !== ""
                                 text: field.parts.unit
-                                color: bar.labelColor
-                                font.pixelSize: 0.75*bar.fontSize
+                                color: bar.tileLabelColor
+                                font.pixelSize: 0.8*bar.fontSize
+                                font.weight: Font.Medium
                             }
                         }
                     }
 
-                    // Separator lines between the fields
-                    Rectangle {
-                        visible: !field.lastColumn
-                        anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
-                        width: 1
-                        color: bar.lineColor
-                    }
-                    Rectangle {
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                        height: 1
-                        color: bar.lineColor
-                    }
-
                     TapHandler {
+                        id: fieldTap
+
                         onTapped: {
                             PlatformAdaptor.vibrateBrief()
                             fieldMenu.fieldIndex = field.index
@@ -268,7 +279,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.leftMargin: 0.6*bar.fontSize
             Layout.rightMargin: 0.6*bar.fontSize
-            Layout.topMargin: 0.25*bar.fontSize
+            Layout.topMargin: 0
             Layout.bottomMargin: 0.3*bar.fontSize
 
             visible: bar.onRoute
@@ -289,7 +300,7 @@ Rectangle {
                     .arg(bar.rri.finalWP.shortName)
                     .arg(Navigator.aircraft.horizontalDistanceToString(bar.rri.finalWP_DIST))
                     .arg(bar.rri.finalWP_ETE.toHoursAndMinutes())
-                color: bar.labelColor
+                color: bar.tileLabelColor
                 font.pixelSize: 0.85*bar.fontSize
             }
         }
@@ -298,7 +309,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.leftMargin: 0.6*bar.fontSize
             Layout.rightMargin: 0.6*bar.fontSize
-            Layout.topMargin: 0.25*bar.fontSize
+            Layout.topMargin: 0
             Layout.bottomMargin: 0.3*bar.fontSize
 
             visible: !bar.onRoute && (bar.routeNote !== "")
